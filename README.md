@@ -172,16 +172,45 @@ KINSAEP_POS/
 
 | Phase | Status | Progress |
 |-------|--------|----------|
-| Phase 1: Foundation | 🔲 Not Started | 0% |
-| Phase 2: Core POS | 🔲 Not Started | 0% |
+| Phase 1: Foundation | � In Progress | 75% |
+| Phase 2: Core POS | � In Progress | 30% |
 | Phase 3: Inventory | 🔲 Not Started | 0% |
 | Phase 4: Restaurant | 🔲 Not Started | 0% |
 | Phase 5: Analytics | 🔲 Not Started | 0% |
 | Phase 6: CRM & Loyalty | 🔲 Not Started | 0% |
 | Phase 7: Employee | 🔲 Not Started | 0% |
-| Phase 8: Web Dashboard | 🔲 Not Started | 0% |
+| Phase 8: Web Dashboard | � In Progress | 40% |
 | Phase 9: Polish & QA | 🔲 Not Started | 0% |
 | Phase 10: Launch | 🔲 Not Started | 0% |
+
+### What's Built So Far
+
+**Backend (NestJS)**
+- Auth module (login, register, refresh, logout, JWT guards)
+- Product CRUD with search, pagination, category filter
+- Category CRUD
+- Order creation, listing, detail, refund
+- Dashboard stats & sales summary endpoints
+- Prisma schema (15 models), migration applied, seed data
+- Swagger docs at `/docs`
+
+**Web Dashboard (Next.js)**
+- Login page with auth flow
+- Sidebar navigation layout
+- Dashboard with live stats from API
+- Products CRUD (list, create, edit, delete)
+- Categories management (cards layout)
+- Orders list with status filters + detail modal
+- Customers page
+- Settings page (profile, language, currency)
+- Auth middleware for protected routes
+
+**Mobile App (Expo)**
+- Login screen with SecureStore token persistence
+- Tab navigation (Home, POS, Orders, Settings)
+- POS screen with product grid, search, cart, checkout
+- Orders list with pull-to-refresh from API
+- Settings screen with logout
 
 ---
 

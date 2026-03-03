@@ -30,15 +30,15 @@ Phase 10░░░░░░░░░░░░░░░░░░░░░░░░
 
 ### 1.1 Project Setup & Monorepo
 
-- [ ] สร้าง Git repository + `.gitignore`
-- [ ] ตั้งค่า monorepo ด้วย **Turborepo** + **pnpm workspaces**
-- [ ] สร้าง `turbo.json` config (build, dev, lint, test pipelines)
-- [ ] สร้าง root `package.json` with workspace definitions
-- [ ] สร้าง `docker-compose.yml` (PostgreSQL 16, Redis 7, Meilisearch)
-- [ ] สร้าง `.env.example` with all environment variables
-- [ ] ตั้งค่า ESLint + Prettier (shared config)
-- [ ] ตั้งค่า TypeScript (shared `tsconfig.base.json`)
-- [ ] สร้าง `packages/shared-types/` — shared TypeScript types
+- [x] สร้าง Git repository + `.gitignore`
+- [x] ตั้งค่า monorepo ด้วย **Turborepo** + **pnpm workspaces**
+- [x] สร้าง `turbo.json` config (build, dev, lint, test pipelines)
+- [x] สร้าง root `package.json` with workspace definitions
+- [x] สร้าง `docker-compose.yml` (PostgreSQL 16, Redis 7, Meilisearch)
+- [x] สร้าง `.env.example` with all environment variables
+- [x] ตั้งค่า ESLint + Prettier (shared config)
+- [x] ตั้งค่า TypeScript (shared `tsconfig.base.json`)
+- [x] สร้าง `packages/shared-types/` — shared TypeScript types
 - [ ] สร้าง `packages/validators/` — shared Zod schemas
 - [ ] สร้าง `packages/utils/` — shared utility functions
 
@@ -48,18 +48,18 @@ Phase 10░░░░░░░░░░░░░░░░░░░░░░░░
 
 ### 1.2 Backend API Setup (NestJS)
 
-- [ ] สร้าง `server/` ด้วย NestJS CLI (`nest new`)
-- [ ] ตั้งค่า NestJS modules structure (modular architecture)
-- [ ] ติดตั้ง + ตั้งค่า **Prisma** ORM
-- [ ] สร้าง `prisma/schema.prisma` — initial schema
-- [ ] ตั้งค่า config module (`.env` loading, validation)
-- [ ] ตั้งค่า global pipes (ValidationPipe, TransformPipe)
-- [ ] ตั้งค่า global interceptors (Response transform, Logging)
-- [ ] ตั้งค่า global exception filters
-- [ ] ตั้งค่า Swagger/OpenAPI documentation
-- [ ] ตั้งค่า CORS
-- [ ] ตั้งค่า Rate Limiting
-- [ ] ตั้งค่า Health Check endpoint (`/health`)
+- [x] สร้าง `server/` ด้วย NestJS CLI (`nest new`)
+- [x] ตั้งค่า NestJS modules structure (modular architecture)
+- [x] ติดตั้ง + ตั้งค่า **Prisma** ORM
+- [x] สร้าง `prisma/schema.prisma` — initial schema
+- [x] ตั้งค่า config module (`.env` loading, validation)
+- [x] ตั้งค่า global pipes (ValidationPipe, TransformPipe)
+- [x] ตั้งค่า global interceptors (Response transform, Logging)
+- [x] ตั้งค่า global exception filters
+- [x] ตั้งค่า Swagger/OpenAPI documentation
+- [x] ตั้งค่า CORS
+- [x] ตั้งค่า Rate Limiting
+- [x] ตั้งค่า Health Check endpoint (`/health`)
 - [ ] ตั้งค่า Redis connection (via `@nestjs/cache-manager`)
 - [ ] ตั้งค่า Logger (structured JSON logging)
 
@@ -70,36 +70,36 @@ Phase 10░░░░░░░░░░░░░░░░░░░░░░░░
 
 ### 1.3 Database Schema — Core Tables
 
-- [ ] ออกแบบ + สร้าง schema: `Tenant` (business/organization)
-- [ ] ออกแบบ + สร้าง schema: `User` (owner, employee)
-- [ ] ออกแบบ + สร้าง schema: `Store` (location/branch)
-- [ ] ออกแบบ + สร้าง schema: `Role` + `Permission`
-- [ ] ออกแบบ + สร้าง schema: `Product`
-- [ ] ออกแบบ + สร้าง schema: `Category`
-- [ ] ออกแบบ + สร้าง schema: `Variant`
-- [ ] ออกแบบ + สร้าง schema: `Modifier` + `ModifierGroup`
-- [ ] ออกแบบ + สร้าง schema: `Order` + `OrderItem`
-- [ ] ออกแบบ + สร้าง schema: `Payment`
-- [ ] ออกแบบ + สร้าง schema: `Tax`
-- [ ] Run initial migration (`prisma migrate dev`)
-- [ ] สร้าง seed script (`prisma/seed.ts`) ด้วยข้อมูลตัวอย่าง
+- [x] ออกแบบ + สร้าง schema: `Tenant` (business/organization)
+- [x] ออกแบบ + สร้าง schema: `User` (owner, employee)
+- [x] ออกแบบ + สร้าง schema: `Store` (location/branch)
+- [x] ออกแบบ + สร้าง schema: `Role` + `Permission`
+- [x] ออกแบบ + สร้าง schema: `Product`
+- [x] ออกแบบ + สร้าง schema: `Category`
+- [x] ออกแบบ + สร้าง schema: `Variant`
+- [x] ออกแบบ + สร้าง schema: `Modifier` + `ModifierGroup`
+- [x] ออกแบบ + สร้าง schema: `Order` + `OrderItem`
+- [x] ออกแบบ + สร้าง schema: `Payment`
+- [x] ออกแบบ + สร้าง schema: `Tax`
+- [x] Run initial migration (`prisma migrate dev`)
+- [x] สร้าง seed script (`prisma/seed.ts`) ด้วยข้อมูลตัวอย่าง
 
 > 📖 อ้างอิง: [03-DATABASE-SCHEMA.md](./03-DATABASE-SCHEMA.md)
 
 ### 1.4 Authentication Module
 
-- [ ] `POST /auth/register` — สมัครสมาชิก (สร้าง tenant + user + store)
-- [ ] `POST /auth/login` — เข้าสู่ระบบ (email/phone + password)
+- [x] `POST /auth/register` — สมัครสมาชิก (สร้าง tenant + user + store)
+- [x] `POST /auth/login` — เข้าสู่ระบบ (email/phone + password)
 - [ ] `POST /auth/otp/send` — ส่ง OTP (SMS)
 - [ ] `POST /auth/otp/verify` — ยืนยัน OTP
-- [ ] `POST /auth/refresh` — Refresh access token
-- [ ] `POST /auth/logout` — ออกจากระบบ (invalidate refresh token)
+- [x] `POST /auth/refresh` — Refresh access token
+- [x] `POST /auth/logout` — ออกจากระบบ (invalidate refresh token)
 - [ ] `POST /auth/pin/verify` — ยืนยัน PIN สำหรับพนักงาน
-- [ ] JWT Guard (access token validation)
-- [ ] Refresh Token Guard + rotation
+- [x] JWT Guard (access token validation)
+- [x] Refresh Token Guard + rotation
 - [ ] Tenant Guard (isolate data per tenant)
 - [ ] Role Guard (`@Roles('owner', 'manager')`)
-- [ ] Password hashing (bcrypt / argon2)
+- [x] Password hashing (bcrypt / argon2)
 - [ ] Unit tests for auth module
 
 > 📖 อ้างอิง:
@@ -108,14 +108,14 @@ Phase 10░░░░░░░░░░░░░░░░░░░░░░░░
 
 ### 1.5 Product Module (CRUD)
 
-- [ ] `POST /products` — สร้างสินค้าใหม่
-- [ ] `GET /products` — รายการสินค้า (pagination, filter, search)
-- [ ] `GET /products/:id` — รายละเอียดสินค้า
-- [ ] `PATCH /products/:id` — แก้ไขสินค้า
-- [ ] `DELETE /products/:id` — ลบสินค้า (soft delete)
+- [x] `POST /products` — สร้างสินค้าใหม่
+- [x] `GET /products` — รายการสินค้า (pagination, filter, search)
+- [x] `GET /products/:id` — รายละเอียดสินค้า
+- [x] `PATCH /products/:id` — แก้ไขสินค้า
+- [x] `DELETE /products/:id` — ลบสินค้า (soft delete)
 - [ ] `POST /products/import` — นำเข้า CSV/Excel
 - [ ] `GET /products/export` — ส่งออก CSV
-- [ ] `POST /categories` — CRUD หมวดหมู่
+- [x] `POST /categories` — CRUD หมวดหมู่
 - [ ] `POST /modifiers` — CRUD modifiers
 - [ ] Image upload (S3/R2)
 - [ ] Barcode generation + validation
@@ -125,23 +125,23 @@ Phase 10░░░░░░░░░░░░░░░░░░░░░░░░
 
 ### 1.6 Mobile App Setup (Expo)
 
-- [ ] สร้าง `apps/mobile/` ด้วย Expo (`create-expo-app`)
-- [ ] ตั้งค่า Expo Router (file-based routing)
-- [ ] ตั้งค่า NativeWind (TailwindCSS for RN)
-- [ ] สร้าง theme system (colors, spacing, typography)
+- [x] สร้าง `apps/mobile/` ด้วย Expo (`create-expo-app`)
+- [x] ตั้งค่า Expo Router (file-based routing)
+- [x] ตั้งค่า NativeWind (TailwindCSS for RN)
+- [x] สร้าง theme system (colors, spacing, typography)
 - [ ] ตั้งค่า i18next (Lao, Thai, English)
 - [ ] สร้าง translation files (`lo.json`, `th.json`, `en.json`)
-- [ ] ตั้งค่า Zustand stores (auth, cart, settings)
+- [x] ตั้งค่า Zustand stores (auth, cart, settings)
 - [ ] ตั้งค่า TanStack Query (API client)
-- [ ] สร้าง API service layer (`services/api.ts`)
+- [x] สร้าง API service layer (`services/api.ts`)
 - [ ] สร้าง Splash Screen (logo animation)
 - [ ] สร้าง Onboarding screens (3 slides)
-- [ ] สร้าง Login / Register screens
+- [x] สร้าง Login / Register screens
 - [ ] สร้าง PIN Entry screen
-- [ ] สร้าง Main Tab Navigator layout
-- [ ] สร้างหน้า POS (basic product grid + cart)
-- [ ] สร้างหน้า Product List
-- [ ] เชื่อมต่อ API (auth + products)
+- [x] สร้าง Main Tab Navigator layout
+- [x] สร้างหน้า POS (basic product grid + cart)
+- [x] สร้างหน้า Product List
+- [x] เชื่อมต่อ API (auth + products)
 
 > 📖 อ้างอิง:
 > - [Expo Documentation](https://docs.expo.dev/)
@@ -150,12 +150,12 @@ Phase 10░░░░░░░░░░░░░░░░░░░░░░░░
 
 ### 1.7 Phase 1 Milestone Checklist
 
-- [ ] ✅ Monorepo builds successfully (`pnpm build`)
-- [ ] ✅ Docker services start correctly
-- [ ] ✅ API server starts + health check passes
-- [ ] ✅ Database migrations run cleanly
-- [ ] ✅ Auth flow works end-to-end (register → login → access protected route)
-- [ ] ✅ Products CRUD works via API
+- [x] ✅ Monorepo builds successfully (`pnpm build`)
+- [x] ✅ Docker services start correctly
+- [x] ✅ API server starts + health check passes
+- [x] ✅ Database migrations run cleanly
+- [x] ✅ Auth flow works end-to-end (register → login → access protected route)
+- [x] ✅ Products CRUD works via API
 - [ ] ✅ Mobile app starts on simulator
 - [ ] ✅ Mobile app can login + display products
 - [ ] ✅ All unit tests pass
@@ -169,10 +169,10 @@ Phase 10░░░░░░░░░░░░░░░░░░░░░░░░
 
 ### 2.1 Sale / Order Module (Backend)
 
-- [ ] `POST /orders` — สร้าง order ใหม่
-- [ ] `GET /orders` — รายการ orders (filter by date, status, store)
-- [ ] `GET /orders/:id` — รายละเอียด order
-- [ ] `POST /orders/:id/refund` — คืนเงิน (full/partial)
+- [x] `POST /orders` — สร้าง order ใหม่
+- [x] `GET /orders` — รายการ orders (filter by date, status, store)
+- [x] `GET /orders/:id` — รายละเอียด order
+- [x] `POST /orders/:id/refund` — คืนเงิน (full/partial)
 - [ ] `POST /orders/:id/void` — ยกเลิก order
 - [ ] `GET /orders/open-tickets` — รายการบิลค้าง
 - [ ] `PATCH /orders/:id` — อัพเดท open ticket (เพิ่ม/ลบ items)
@@ -182,8 +182,8 @@ Phase 10░░░░░░░░░░░░░░░░░░░░░░░░
 - [ ] Support: coupon codes
 - [ ] Support: multiple tax rates
 - [ ] Support: tax inclusive / exclusive
-- [ ] Inventory deduction on order completion
-- [ ] Order number auto-generation (per store, per day)
+- [x] Inventory deduction on order completion
+- [x] Order number auto-generation (per store, per day)
 
 ### 2.2 Payment Module (Backend)
 
@@ -206,17 +206,17 @@ Phase 10░░░░░░░░░░░░░░░░░░░░░░░░
 
 ### 2.4 POS Screen (Mobile — Full Featured)
 
-- [ ] Product Grid View (with images, name, price)
+- [x] Product Grid View (with images, name, price)
 - [ ] Product List View (compact)
 - [ ] Category tabs / filter
-- [ ] Search bar (product name, SKU, barcode)
+- [x] Search bar (product name, SKU, barcode)
 - [ ] Barcode scanner (camera-based)
-- [ ] Cart panel (items, qty, subtotal)
-- [ ] Edit cart item (quantity, modifier, note)
+- [x] Cart panel (items, qty, subtotal)
+- [x] Edit cart item (quantity, modifier, note)
 - [ ] Swipe-to-delete cart item
 - [ ] Apply discount (per item / whole order)
 - [ ] Customer selection (link order to customer)
-- [ ] Checkout screen (payment method selection)
+- [x] Checkout screen (payment method selection)
 - [ ] Cash payment screen (amount input, change calc)
 - [ ] QR payment screen
 - [ ] Split payment screen
