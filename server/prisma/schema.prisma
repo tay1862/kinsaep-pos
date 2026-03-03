@@ -1,0 +1,397 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ══════════════════════════════════════════════════════════
+// PUBLIC SCHEMA — Multi-tenant management
+// ══════════════════════════════════════════════════════════
+
+model Tenant {
+  id         String   @id @default(uuid())
+  name       String
+  slug       String   @unique
+  schemaName String   @unique @map("schema_name")
+  plan       String   @default("free")
+  status     String   @default("active") // active, suspended, deleted
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  users  User[]
+  stores Store[]
+
+  @@map("tenants")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  tenantId     String   @map("tenant_id")
+  fullName     String   @map("full_name")
+  phone        String   @unique
+  email        String?  @unique
+  passwordHash String   @map("password_hash")
+  avatarUrl    String?  @map("avatar_url")
+  role         String   @default("owner") // owner, manager, cashier, kitchen, warehouse
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+  employees     Employee[]
+
+  @@index([tenantId])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  tokenHash String   @map("token_hash")
+  device    String?
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@map("refresh_tokens")
+}
+
+model Store {
+  id           String   @id @default(uuid())
+  tenantId     String   @map("tenant_id")
+  name         String
+  address      String?
+  phone        String?
+  businessType String   @default("retail") @map("business_type")
+  currency     String   @default("LAK")
+  locale       String   @default("lo")
+  timezone     String   @default("Asia/Vientiane")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employees Employee[]
+  categories Category[]
+  products   Product[]
+  orders     Order[]
+  shifts     Shift[]
+  taxes      Tax[]
+
+  @@index([tenantId])
+  @@map("stores")
+}
+
+model Employee {
+  id          String   @id @default(uuid())
+  userId      String?  @map("user_id")
+  tenantId    String   @map("tenant_id")
+  storeId     String   @map("store_id")
+  fullName    String   @map("full_name")
+  phone       String?
+  email       String?
+  role        String   @default("cashier")
+  pinHash     String?  @map("pin_hash")
+  permissions String[] @default([])
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  store  Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  orders Order[]
+  shifts Shift[]
+
+  @@unique([storeId, pinHash])
+  @@index([tenantId])
+  @@index([storeId])
+  @@map("employees")
+}
+
+// ══════════════════════════════════════════════════════════
+// PRODUCT & CATALOG
+// ══════════════════════════════════════════════════════════
+
+model Category {
+  id        String   @id @default(uuid())
+  storeId   String   @map("store_id")
+  parentId  String?  @map("parent_id")
+  name      String
+  nameLo    String?  @map("name_lo")
+  nameTh    String?  @map("name_th")
+  nameEn    String?  @map("name_en")
+  color     String?
+  icon      String?
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  store    Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryTree")
+  products Product[]
+
+  @@index([storeId])
+  @@map("categories")
+}
+
+model Product {
+  id             String   @id @default(uuid())
+  storeId        String   @map("store_id")
+  categoryId     String?  @map("category_id")
+  name           String
+  nameLo         String?  @map("name_lo")
+  nameTh         String?  @map("name_th")
+  nameEn         String?  @map("name_en")
+  sku            String?
+  barcode        String?
+  type           String   @default("standard") // standard, composite, service
+  price          Float    @default(0)
+  costPrice      Float?   @map("cost_price")
+  taxId          String?  @map("tax_id")
+  taxInclusive   Boolean  @default(false) @map("tax_inclusive")
+  trackInventory Boolean  @default(true) @map("track_inventory")
+  soldBy         String   @default("each") @map("sold_by") // each, weight
+  hasVariants    Boolean  @default(false) @map("has_variants")
+  imageUrl       String?  @map("image_url")
+  isActive       Boolean  @default(true) @map("is_active")
+  deletedAt      DateTime? @map("deleted_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  store      Store            @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  category   Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  tax        Tax?             @relation(fields: [taxId], references: [id], onDelete: SetNull)
+  variants   ProductVariant[]
+  inventory  Inventory[]
+  orderItems OrderItem[]
+
+  @@unique([storeId, sku])
+  @@unique([storeId, barcode])
+  @@index([storeId])
+  @@index([categoryId])
+  @@index([storeId, isActive])
+  @@map("products")
+}
+
+model ProductVariant {
+  id        String   @id @default(uuid())
+  productId String   @map("product_id")
+  name      String
+  sku       String?
+  barcode   String?
+  price     Float    @default(0)
+  costPrice Float?   @map("cost_price")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  inventory  Inventory[]
+  orderItems OrderItem[]
+
+  @@index([productId])
+  @@map("product_variants")
+}
+
+model Tax {
+  id         String   @id @default(uuid())
+  storeId    String   @map("store_id")
+  name       String
+  rate       Float    // percentage e.g. 10 = 10%
+  isDefault  Boolean  @default(false) @map("is_default")
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  store    Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  products Product[]
+
+  @@index([storeId])
+  @@map("taxes")
+}
+
+// ══════════════════════════════════════════════════════════
+// INVENTORY
+// ══════════════════════════════════════════════════════════
+
+model Inventory {
+  id                String   @id @default(uuid())
+  productId         String   @map("product_id")
+  variantId         String?  @map("variant_id")
+  storeId           String   @map("store_id")
+  quantity          Float    @default(0)
+  lowStockThreshold Float?   @map("low_stock_threshold")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  product Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, variantId, storeId])
+  @@index([storeId])
+  @@map("inventory")
+}
+
+// ══════════════════════════════════════════════════════════
+// ORDERS & PAYMENTS
+// ══════════════════════════════════════════════════════════
+
+model Order {
+  id              String    @id @default(uuid())
+  orderNumber     String    @map("order_number")
+  storeId         String    @map("store_id")
+  employeeId      String    @map("employee_id")
+  customerId      String?   @map("customer_id")
+  shiftId         String?   @map("shift_id")
+  status          String    @default("open") // open, completed, refunded, voided
+  diningOption    String?   @map("dining_option") // dine_in, takeaway, delivery
+  subtotal        Float     @default(0)
+  discountType    String?   @map("discount_type")
+  discountValue   Float     @default(0) @map("discount_value")
+  discountAmount  Float     @default(0) @map("discount_amount")
+  taxAmount       Float     @default(0) @map("tax_amount")
+  tipAmount       Float     @default(0) @map("tip_amount")
+  total           Float     @default(0)
+  note            String?
+  pointsEarned    Int       @default(0) @map("points_earned")
+  pointsRedeemed  Int       @default(0) @map("points_redeemed")
+  refundedOrderId String?   @map("refunded_order_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  store    Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  employee Employee   @relation(fields: [employeeId], references: [id])
+  customer Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  shift    Shift?     @relation(fields: [shiftId], references: [id], onDelete: SetNull)
+  items    OrderItem[]
+  payments Payment[]
+
+  @@unique([storeId, orderNumber])
+  @@index([storeId])
+  @@index([storeId, status])
+  @@index([storeId, createdAt])
+  @@index([employeeId])
+  @@index([customerId])
+  @@map("orders")
+}
+
+model OrderItem {
+  id             String  @id @default(uuid())
+  orderId        String  @map("order_id")
+  productId      String  @map("product_id")
+  variantId      String? @map("variant_id")
+  productName    String  @map("product_name")
+  variantName    String? @map("variant_name")
+  quantity       Float
+  unitPrice      Float   @map("unit_price")
+  discountType   String? @map("discount_type")
+  discountValue  Float   @default(0) @map("discount_value")
+  discountAmount Float   @default(0) @map("discount_amount")
+  taxAmount      Float   @default(0) @map("tax_amount")
+  total          Float   @default(0)
+  note           String?
+  course         Int?
+
+  order   Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product         @relation(fields: [productId], references: [id])
+  variant ProductVariant? @relation(fields: [variantId], references: [id])
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model Payment {
+  id             String   @id @default(uuid())
+  orderId        String   @map("order_id")
+  method         String   // cash, bank_transfer, qr, card, credit, points
+  amount         Float
+  receivedAmount Float?   @map("received_amount")
+  changeAmount   Float?   @map("change_amount")
+  reference      String?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+// ══════════════════════════════════════════════════════════
+// CUSTOMER & LOYALTY
+// ══════════════════════════════════════════════════════════
+
+model Customer {
+  id          String   @id @default(uuid())
+  tenantId    String   @map("tenant_id")
+  name        String
+  phone       String?
+  email       String?
+  group       String?  @default("regular") // regular, vip, wholesale
+  points      Int      @default(0)
+  totalSpent  Float    @default(0) @map("total_spent")
+  visitCount  Int      @default(0) @map("visit_count")
+  note        String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  orders Order[]
+
+  @@index([tenantId])
+  @@index([tenantId, phone])
+  @@map("customers")
+}
+
+// ══════════════════════════════════════════════════════════
+// SHIFT
+// ══════════════════════════════════════════════════════════
+
+model Shift {
+  id             String    @id @default(uuid())
+  storeId        String    @map("store_id")
+  employeeId     String    @map("employee_id")
+  openingAmount  Float     @default(0) @map("opening_amount")
+  closingAmount  Float?    @map("closing_amount")
+  expectedAmount Float?    @map("expected_amount")
+  difference     Float?
+  note           String?
+  openedAt       DateTime  @default(now()) @map("opened_at")
+  closedAt       DateTime? @map("closed_at")
+
+  store    Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  employee Employee @relation(fields: [employeeId], references: [id])
+  orders   Order[]
+
+  @@index([storeId])
+  @@index([employeeId])
+  @@map("shifts")
+}
+
+// ══════════════════════════════════════════════════════════
+// ACTIVITY LOG
+// ══════════════════════════════════════════════════════════
+
+model ActivityLog {
+  id         String   @id @default(uuid())
+  tenantId   String   @map("tenant_id")
+  storeId    String?  @map("store_id")
+  employeeId String?  @map("employee_id")
+  action     String
+  entityType String?  @map("entity_type")
+  entityId   String?  @map("entity_id")
+  details    Json?
+  ip         String?
+  userAgent  String?  @map("user_agent")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([tenantId])
+  @@index([tenantId, action])
+  @@index([tenantId, createdAt])
+  @@map("activity_logs")
+}

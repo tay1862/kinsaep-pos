@@ -1,0 +1,57 @@
+{
+  "name": "kinsaep-pos",
+  "private": true,
+  "version": "0.1.0",
+  "description": "KINSAEP POS — SaaS Point of Sale for Lao businesses",
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:api": "turbo run dev --filter=server",
+    "dev:web": "turbo run dev --filter=web",
+    "dev:mobile": "turbo run dev --filter=mobile",
+    "build": "turbo run build",
+    "build:api": "turbo run build --filter=server",
+    "build:web": "turbo run build --filter=web",
+    "lint": "turbo run lint",
+    "lint:fix": "turbo run lint:fix",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,yml}\"",
+    "type-check": "turbo run type-check",
+    "test": "turbo run test",
+    "test:api": "turbo run test --filter=server",
+    "test:mobile": "turbo run test --filter=mobile",
+    "test:web": "turbo run test --filter=web",
+    "db:generate": "pnpm --filter server prisma generate",
+    "db:migrate": "pnpm --filter server prisma migrate dev",
+    "db:migrate:create": "pnpm --filter server prisma migrate dev --create-only",
+    "db:seed": "pnpm --filter server prisma db seed",
+    "db:studio": "pnpm --filter server prisma studio",
+    "db:reset": "pnpm --filter server prisma migrate reset",
+    "clean": "turbo run clean && rm -rf node_modules",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^7.0.0",
+    "@typescript-eslint/parser": "^7.0.0",
+    "eslint": "^8.57.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-import": "^2.29.0",
+    "husky": "^9.1.0",
+    "lint-staged": "^15.2.0",
+    "prettier": "^3.3.0",
+    "turbo": "^2.3.0",
+    "typescript": "^5.5.0"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml}": [
+      "prettier --write"
+    ]
+  },
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}

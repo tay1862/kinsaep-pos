@@ -1,0 +1,60 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  ParseUUIDPipe,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+
+import { OrderService } from './order.service';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+
+@ApiTags('Orders')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
+@Controller('orders')
+export class OrderController {
+  constructor(private readonly orderService: OrderService) {}
+
+  @Post()
+  create(
+    @CurrentUser('storeId') storeId: string,
+    @CurrentUser('userId') employeeId: string,
+    @Body() dto: Record<string, unknown>,
+  ) {
+    return this.orderService.create(storeId, employeeId, dto as never);
+  }
+
+  @Get()
+  findAll(
+    @CurrentUser('storeId') storeId: string,
+    @Query() query: { page?: number; limit?: number; status?: string; dateFrom?: string; dateTo?: string; search?: string },
+  ) {
+    return this.orderService.findAll(storeId, query);
+  }
+
+  @Get(':id')
+  findOne(
+    @CurrentUser('storeId') storeId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.orderService.findOne(storeId, id);
+  }
+
+  @Post(':id/refund')
+  @HttpCode(HttpStatus.OK)
+  refund(
+    @CurrentUser('storeId') storeId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body('reason') reason: string,
+  ) {
+    return this.orderService.refund(storeId, id, reason);
+  }
+}
