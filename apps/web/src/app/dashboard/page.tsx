@@ -16,7 +16,7 @@ interface DashboardStats {
   recentOrders: Array<{
     id: string;
     orderNumber: string;
-    totalAmount: number;
+    total: number;
     status: string;
     createdAt: string;
     employee?: { fullName: string };
@@ -111,7 +111,7 @@ export default function DashboardPage() {
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="font-semibold text-green-600">{formatLAK(order.totalAmount)}</p>
+                    <p className="font-semibold text-green-600">{formatLAK(order.total)}</p>
                     <p className="text-xs text-muted-foreground">
                       {new Date(order.createdAt).toLocaleTimeString('lo-LA')}
                     </p>

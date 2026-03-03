@@ -9,7 +9,7 @@ import { formatLAK } from '@/lib/utils';
 interface Order {
   id: string;
   orderNumber: string;
-  totalAmount: number;
+  total: number;
   status: string;
   paymentMethod?: string;
   createdAt: string;
@@ -109,7 +109,7 @@ export default function OrdersPage() {
                         {statusMap[o.status]?.label || o.status}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right font-semibold">{formatLAK(o.totalAmount)}</td>
+                    <td className="px-4 py-3 text-right font-semibold">{formatLAK(o.total)}</td>
                     <td className="px-4 py-3 text-right">
                       <button onClick={() => setSelectedOrder(o)} className="text-blue-600 hover:underline text-xs">ເບິ່ງ</button>
                     </td>
@@ -145,7 +145,7 @@ export default function OrdersPage() {
               ))}
               <div className="flex items-center justify-between px-4 py-3 font-bold">
                 <span>ຍອດລວມ</span>
-                <span className="text-green-600">{formatLAK(selectedOrder.totalAmount)}</span>
+                <span className="font-medium">{formatLAK(selectedOrder.total)}</span>
               </div>
             </div>
             <div className="mt-4 flex justify-end">

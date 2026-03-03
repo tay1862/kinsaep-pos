@@ -7,10 +7,10 @@ import { api } from '@/lib/api';
 
 interface Customer {
   id: string;
-  fullName: string;
+  name: string;
   phone?: string;
   email?: string;
-  loyaltyPoints: number;
+  points: number;
   totalSpent: number;
   createdAt: string;
 }
@@ -19,7 +19,7 @@ export default function CustomersPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
-  const [form, setForm] = useState({ fullName: '', phone: '', email: '' });
+  const [form, setForm] = useState({ name: '', phone: '', email: '' });
 
   const fetchCustomers = useCallback(async () => {
     try {
@@ -38,13 +38,13 @@ export default function CustomersPage() {
   const handleSave = async () => {
     try {
       await api.post('/customers', {
-        fullName: form.fullName,
+        name: form.name,
         phone: form.phone || undefined,
         email: form.email || undefined,
       });
       toast.success('ເພີ່ມລູກຄ້າສຳເລັດ');
       setShowModal(false);
-      setForm({ fullName: '', phone: '', email: '' });
+      setForm({ name: '', phone: '', email: '' });
       fetchCustomers();
     } catch {
       toast.error('ເກີດຂໍ້ຜິດພາດ');
@@ -89,12 +89,12 @@ export default function CustomersPage() {
               ) : (
                 customers.map((c) => (
                   <tr key={c.id} className="hover:bg-muted/30">
-                    <td className="px-4 py-3 font-medium">{c.fullName}</td>
+                    <td className="px-4 py-3 font-medium">{c.name}</td>
                     <td className="px-4 py-3 text-muted-foreground">{c.phone || '—'}</td>
                     <td className="px-4 py-3 text-muted-foreground">{c.email || '—'}</td>
                     <td className="px-4 py-3 text-right">
                       <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-700 dark:bg-orange-900 dark:text-orange-300">
-                        {c.loyaltyPoints} pts
+                        {c.points} pts
                       </span>
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">
@@ -115,7 +115,7 @@ export default function CustomersPage() {
             <div className="space-y-3">
               <div>
                 <label className="mb-1 block text-sm font-medium">ຊື່ເຕັມ</label>
-                <input value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} className="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+                <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
               </div>
               <div>
                 <label className="mb-1 block text-sm font-medium">ເບີໂທ</label>

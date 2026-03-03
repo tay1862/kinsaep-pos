@@ -12,7 +12,7 @@ import { api } from '../../src/lib/api';
 interface Order {
   id: string;
   orderNumber: string;
-  totalAmount: number;
+  total: number;
   status: string;
   createdAt: string;
   items: Array<{ quantity: number; product: { name: string } }>;
@@ -90,7 +90,7 @@ export default function OrdersScreen() {
               <View className="mt-2 pt-2 border-t border-gray-100 flex-row justify-between">
                 <Text className="text-xs text-gray-400">{item.items.length} ລາຍການ</Text>
                 <Text className="font-bold text-green-600">
-                  ₭{Number(item.totalAmount).toLocaleString()}
+                  ₭{Number(item.total).toLocaleString()}
                 </Text>
               </View>
             </View>
