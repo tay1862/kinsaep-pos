@@ -6,7 +6,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 export class DashboardService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getStats(storeId: string) {
+  async getStats(storeId: string, tenantId: string) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -23,7 +23,7 @@ export class DashboardService {
       }),
       this.prisma.order.aggregate({
         where: { storeId, createdAt: { gte: today }, status: 'COMPLETED' },
-        _sum: { totalAmount: true },
+        _sum: { total: true },
       }),
       this.prisma.product.count({
         where: { storeId, isActive: true },
@@ -32,7 +32,7 @@ export class DashboardService {
         where: { storeId },
       }),
       this.prisma.customer.count({
-        where: { storeId },
+        where: { tenantId },
       }),
       this.prisma.order.findMany({
         where: { storeId },
@@ -47,7 +47,7 @@ export class DashboardService {
 
     return {
       todayOrders,
-      todayRevenue: todayRevenue._sum.totalAmount || 0,
+      todayRevenue: todayRevenue._sum?.total || 0,
       totalProducts,
       totalCategories,
       totalCustomers,
@@ -67,7 +67,7 @@ export class DashboardService {
         createdAt: { gte: startDate },
       },
       select: {
-        totalAmount: true,
+        total: true,
         createdAt: true,
       },
       orderBy: { createdAt: 'asc' },
@@ -85,7 +85,7 @@ export class DashboardService {
       const key = order.createdAt.toISOString().split('T')[0];
       const entry = dailyMap.get(key);
       if (entry) {
-        entry.revenue += Number(order.totalAmount);
+        entry.revenue += Number(order.total);
         entry.count += 1;
       }
     }

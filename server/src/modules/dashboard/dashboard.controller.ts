@@ -13,8 +13,11 @@ export class DashboardController {
   constructor(private readonly dashboardService: DashboardService) {}
 
   @Get('stats')
-  getStats(@CurrentUser('storeId') storeId: string) {
-    return this.dashboardService.getStats(storeId);
+  getStats(
+    @CurrentUser('storeId') storeId: string,
+    @CurrentUser('tenantId') tenantId: string,
+  ) {
+    return this.dashboardService.getStats(storeId, tenantId);
   }
 
   @Get('sales-summary')
