@@ -9,6 +9,7 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
+import { Package, X } from 'lucide-react-native';
 
 import { api } from '../../src/lib/api';
 
@@ -145,7 +146,7 @@ export default function POSScreen() {
             activeOpacity={0.7}
           >
             <View className="bg-orange-50 rounded-lg h-16 items-center justify-center mb-2">
-              <Text className="text-2xl">📦</Text>
+              <Package size={24} color="#EA580C" />
             </View>
             <Text className="font-semibold text-gray-900 text-sm" numberOfLines={1}>
               {item.nameLo || item.name}
@@ -193,8 +194,8 @@ export default function POSScreen() {
                   <Text className="w-24 text-right text-sm font-medium">
                     ₭{(item.product.price * item.quantity).toLocaleString()}
                   </Text>
-                  <TouchableOpacity onPress={() => removeFromCart(item.product.id)}>
-                    <Text className="text-red-500 text-xs ml-1">✕</Text>
+                  <TouchableOpacity onPress={() => removeFromCart(item.product.id)} className="ml-1">
+                    <X size={14} color="#EF4444" />
                   </TouchableOpacity>
                 </View>
               </View>

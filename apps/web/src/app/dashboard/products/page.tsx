@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { toast } from 'sonner';
+import { Plus, Search, Pencil, Trash2, Package } from 'lucide-react';
 
 import { api } from '@/lib/api';
 import { formatLAK } from '@/lib/utils';
@@ -131,21 +132,25 @@ export default function ProductsPage() {
         </div>
         <button
           onClick={openCreate}
-          className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700"
+          className="flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700"
         >
-          + ເພີ່ມສິນຄ້າ
+          <Plus className="h-4 w-4" />
+          ເພີ່ມສິນຄ້າ
         </button>
       </div>
 
       {/* Search */}
       <div className="mb-4">
-        <input
-          type="text"
-          placeholder="ຄົ້ນຫາສິນຄ້າ..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full max-w-md rounded-lg border bg-card px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
-        />
+        <div className="relative w-full max-w-md">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="text"
+            placeholder="ຄົ້ນຫາສິນຄ້າ..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full rounded-lg border bg-card pl-10 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+          />
+        </div>
       </div>
 
       {/* Table */}
@@ -170,7 +175,10 @@ export default function ProductsPage() {
               {products.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">
-                    ຍັງບໍ່ມີສິນຄ້າ
+                    <div className="flex flex-col items-center">
+                      <Package className="h-10 w-10 mb-2 opacity-40" />
+                      <p>ຍັງບໍ່ມີສິນຄ້າ</p>
+                    </div>
                   </td>
                 </tr>
               ) : (
@@ -197,8 +205,8 @@ export default function ProductsPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <button onClick={() => openEdit(p)} className="mr-2 text-blue-600 hover:underline">ແກ້ໄຂ</button>
-                      <button onClick={() => handleDelete(p.id)} className="text-red-600 hover:underline">ລຶບ</button>
+                      <button onClick={() => openEdit(p)} className="mr-2 inline-flex items-center gap-1 text-blue-600 hover:underline"><Pencil className="h-3.5 w-3.5" /> ແກ້ໄຂ</button>
+                      <button onClick={() => handleDelete(p.id)} className="inline-flex items-center gap-1 text-red-600 hover:underline"><Trash2 className="h-3.5 w-3.5" /> ລຶບ</button>
                     </td>
                   </tr>
                 ))

@@ -1,5 +1,6 @@
 'use client';
 
+import { User, Globe, Coins, LogOut, AlertTriangle } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth.store';
 
 export default function SettingsPage() {
@@ -19,7 +20,7 @@ export default function SettingsPage() {
 
       {/* Profile */}
       <div className="rounded-xl border bg-card p-6 shadow-sm">
-        <h2 className="mb-4 text-lg font-semibold">ຂໍ້ມູນບັນຊີ</h2>
+        <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold"><User className="h-5 w-5 text-muted-foreground" /> ຂໍ້ມູນບັນຊີ</h2>
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
@@ -44,7 +45,7 @@ export default function SettingsPage() {
 
       {/* App Settings */}
       <div className="mt-6 rounded-xl border bg-card p-6 shadow-sm">
-        <h2 className="mb-4 text-lg font-semibold">ການຕັ້ງຄ່າແອັບ</h2>
+        <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold"><Globe className="h-5 w-5 text-muted-foreground" /> ການຕັ້ງຄ່າແອັບ</h2>
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
@@ -73,11 +74,12 @@ export default function SettingsPage() {
 
       {/* Danger Zone */}
       <div className="mt-6 rounded-xl border border-red-200 bg-card p-6 shadow-sm dark:border-red-900">
-        <h2 className="mb-4 text-lg font-semibold text-red-600">ໂຊນອັນຕະລາຍ</h2>
+        <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-red-600"><AlertTriangle className="h-5 w-5" /> ໂຊນອັນຕະລາຍ</h2>
         <button
           onClick={handleLogout}
-          className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+          className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
         >
+          <LogOut className="h-4 w-4" />
           ອອກຈາກລະບົບ
         </button>
       </div>

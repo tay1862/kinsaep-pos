@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
+import { FileText } from 'lucide-react-native';
 
 import { api } from '../../src/lib/api';
 
@@ -98,7 +99,7 @@ export default function OrdersScreen() {
         }}
         ListEmptyComponent={
           <View className="items-center py-20">
-            <Text className="text-3xl mb-2">🧾</Text>
+            <FileText size={40} color="#9CA3AF" style={{ marginBottom: 8 }} />
             <Text className="text-gray-400">ຍັງບໍ່ມີອໍເດີ</Text>
           </View>
         }

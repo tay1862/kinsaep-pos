@@ -1,15 +1,10 @@
 import { Tabs } from 'expo-router';
-import { View, Text } from 'react-native';
-
-function TabIcon({ name, focused }: { name: string; focused: boolean }) {
-  return (
-    <View className="items-center">
-      <Text className={`text-xs mt-1 ${focused ? 'text-orange-600 font-semibold' : 'text-gray-400'}`}>
-        {name}
-      </Text>
-    </View>
-  );
-}
+import {
+  LayoutDashboard,
+  ShoppingCart,
+  Receipt,
+  Settings,
+} from 'lucide-react-native';
 
 export default function AppLayout() {
   return (
@@ -19,34 +14,36 @@ export default function AppLayout() {
         headerTintColor: '#fff',
         tabBarActiveTintColor: '#EA580C',
         tabBarInactiveTintColor: '#9CA3AF',
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarStyle: { paddingBottom: 4, height: 56 },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
           title: 'ໜ້າຫຼັກ',
-          tabBarLabel: ({ focused }) => <TabIcon name="ໜ້າຫຼັກ" focused={focused} />,
+          tabBarIcon: ({ color, size }) => <LayoutDashboard size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="pos"
         options={{
           title: 'ຂາຍສິນຄ້າ',
-          tabBarLabel: ({ focused }) => <TabIcon name="ຂາຍ" focused={focused} />,
+          tabBarIcon: ({ color, size }) => <ShoppingCart size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="orders"
         options={{
           title: 'ອໍເດີ',
-          tabBarLabel: ({ focused }) => <TabIcon name="ອໍເດີ" focused={focused} />,
+          tabBarIcon: ({ color, size }) => <Receipt size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
           title: 'ຕັ້ງຄ່າ',
-          tabBarLabel: ({ focused }) => <TabIcon name="ຕັ້ງຄ່າ" focused={focused} />,
+          tabBarIcon: ({ color, size }) => <Settings size={size} color={color} />,
         }}
       />
     </Tabs>

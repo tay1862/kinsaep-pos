@@ -2,6 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import {
+  DollarSign,
+  Receipt,
+  Package,
+  Tag,
+  Users,
+  FileText,
+  Clock,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth.store';
@@ -46,12 +56,12 @@ export default function DashboardPage() {
     );
   }
 
-  const statCards = [
-    { title: 'ຍອດຂາຍມື້ນີ້', value: formatLAK(stats?.todayRevenue || 0), color: 'bg-green-500', emoji: '💰' },
-    { title: 'ອໍເດີມື້ນີ້', value: String(stats?.todayOrders || 0), color: 'bg-blue-500', emoji: '🧾' },
-    { title: 'ສິນຄ້າ', value: String(stats?.totalProducts || 0), color: 'bg-purple-500', emoji: '📦' },
-    { title: 'ໝວດໝູ່', value: String(stats?.totalCategories || 0), color: 'bg-indigo-500', emoji: '🏷️' },
-    { title: 'ລູກຄ້າ', value: String(stats?.totalCustomers || 0), color: 'bg-orange-500', emoji: '👥' },
+  const statCards: { title: string; value: string; color: string; icon: LucideIcon }[] = [
+    { title: 'ຍອດຂາຍມື້ນີ້', value: formatLAK(stats?.todayRevenue || 0), color: 'bg-green-500', icon: DollarSign },
+    { title: 'ອໍເດີມື້ນີ້', value: String(stats?.todayOrders || 0), color: 'bg-blue-500', icon: Receipt },
+    { title: 'ສິນຄ້າ', value: String(stats?.totalProducts || 0), color: 'bg-purple-500', icon: Package },
+    { title: 'ໝວດໝູ່', value: String(stats?.totalCategories || 0), color: 'bg-indigo-500', icon: Tag },
+    { title: 'ລູກຄ້າ', value: String(stats?.totalCustomers || 0), color: 'bg-orange-500', icon: Users },
   ];
 
   return (
@@ -67,7 +77,9 @@ export default function DashboardPage() {
           <div key={card.title} className="rounded-xl border bg-card p-5 shadow-sm">
             <div className="flex items-center justify-between">
               <p className="text-sm text-muted-foreground">{card.title}</p>
-              <span className="text-xl">{card.emoji}</span>
+              <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${card.color}/10`}>
+                <card.icon className={`h-5 w-5 ${card.color.replace('bg-', 'text-')}`} />
+              </div>
             </div>
             <p className="mt-2 text-2xl font-bold">{card.value}</p>
           </div>
@@ -78,18 +90,20 @@ export default function DashboardPage() {
       <div className="mt-8">
         <h2 className="mb-4 text-lg font-semibold">ເມນູດ່ວນ</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            { label: 'ສິນຄ້າ', href: '/dashboard/products', emoji: '📦' },
-            { label: 'ໝວດໝູ່', href: '/dashboard/categories', emoji: '🏷️' },
-            { label: 'ອໍເດີ', href: '/dashboard/orders', emoji: '🧾' },
-            { label: 'ລູກຄ້າ', href: '/dashboard/customers', emoji: '👥' },
-          ].map((item) => (
+          {([
+            { label: 'ສິນຄ້າ', href: '/dashboard/products', icon: Package, color: 'text-purple-600 bg-purple-100 dark:bg-purple-900/30' },
+            { label: 'ໝວດໝູ່', href: '/dashboard/categories', icon: Tag, color: 'text-indigo-600 bg-indigo-100 dark:bg-indigo-900/30' },
+            { label: 'ອໍເດີ', href: '/dashboard/orders', icon: Receipt, color: 'text-blue-600 bg-blue-100 dark:bg-blue-900/30' },
+            { label: 'ລູກຄ້າ', href: '/dashboard/customers', icon: Users, color: 'text-orange-600 bg-orange-100 dark:bg-orange-900/30' },
+          ] as const).map((item) => (
             <button
               key={item.label}
               onClick={() => router.push(item.href)}
               className="flex items-center gap-3 rounded-xl border bg-card p-4 text-left shadow-sm transition-colors hover:bg-accent"
             >
-              <span className="text-2xl">{item.emoji}</span>
+              <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${item.color}`}>
+                <item.icon className="h-5 w-5" />
+              </div>
               <span className="font-medium">{item.label}</span>
             </button>
           ))}
@@ -120,8 +134,8 @@ export default function DashboardPage() {
               ))}
             </div>
           ) : (
-            <div className="py-12 text-center text-muted-foreground">
-              <p className="text-3xl mb-2">🧾</p>
+            <div className="flex flex-col items-center py-12 text-muted-foreground">
+              <FileText className="h-10 w-10 mb-2 opacity-40" />
               <p>ຍັງບໍ່ມີອໍເດີ</p>
             </div>
           )}

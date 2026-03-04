@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { toast } from 'sonner';
+import { Eye, FileText, X } from 'lucide-react';
 
 import { api } from '@/lib/api';
 import { formatLAK } from '@/lib/utils';
@@ -92,7 +93,10 @@ export default function OrdersPage() {
               {orders.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-12 text-center text-muted-foreground">
-                    ຍັງບໍ່ມີອໍເດີ
+                    <div className="flex flex-col items-center">
+                      <FileText className="h-10 w-10 mb-2 opacity-40" />
+                      <p>ຍັງບໍ່ມີອໍເດີ</p>
+                    </div>
                   </td>
                 </tr>
               ) : (
@@ -111,7 +115,7 @@ export default function OrdersPage() {
                     </td>
                     <td className="px-4 py-3 text-right font-semibold">{formatLAK(o.total)}</td>
                     <td className="px-4 py-3 text-right">
-                      <button onClick={() => setSelectedOrder(o)} className="text-blue-600 hover:underline text-xs">ເບິ່ງ</button>
+                      <button onClick={() => setSelectedOrder(o)} className="inline-flex items-center gap-1 text-blue-600 hover:underline text-xs"><Eye className="h-3.5 w-3.5" /> ເບິ່ງ</button>
                     </td>
                   </tr>
                 ))
@@ -149,7 +153,7 @@ export default function OrdersPage() {
               </div>
             </div>
             <div className="mt-4 flex justify-end">
-              <button onClick={() => setSelectedOrder(null)} className="rounded-lg border px-4 py-2 text-sm hover:bg-muted">ປິດ</button>
+              <button onClick={() => setSelectedOrder(null)} className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm hover:bg-muted"><X className="h-4 w-4" /> ປິດ</button>
             </div>
           </div>
         </div>

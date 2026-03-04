@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { toast } from 'sonner';
+import { Plus, Users } from 'lucide-react';
 
 import { api } from '@/lib/api';
 
@@ -58,8 +59,9 @@ export default function CustomersPage() {
           <h1 className="text-2xl font-bold">ລູກຄ້າ</h1>
           <p className="text-sm text-muted-foreground">{customers.length} ລາຍການ</p>
         </div>
-        <button onClick={() => setShowModal(true)} className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700">
-          + ເພີ່ມລູກຄ້າ
+        <button onClick={() => setShowModal(true)} className="flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700">
+          <Plus className="h-4 w-4" />
+          ເພີ່ມລູກຄ້າ
         </button>
       </div>
 
@@ -83,7 +85,10 @@ export default function CustomersPage() {
               {customers.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-12 text-center text-muted-foreground">
-                    ຍັງບໍ່ມີລູກຄ້າ
+                    <div className="flex flex-col items-center">
+                      <Users className="h-10 w-10 mb-2 opacity-40" />
+                      <p>ຍັງບໍ່ມີລູກຄ້າ</p>
+                    </div>
                   </td>
                 </tr>
               ) : (

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { toast } from 'sonner';
+import { Plus, Pencil, Trash2, Tag } from 'lucide-react';
 
 import { api } from '@/lib/api';
 
@@ -82,8 +83,9 @@ export default function CategoriesPage() {
           <h1 className="text-2xl font-bold">ໝວດໝູ່ສິນຄ້າ</h1>
           <p className="text-sm text-muted-foreground">{categories.length} ໝວດໝູ່</p>
         </div>
-        <button onClick={openCreate} className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700">
-          + ເພີ່ມໝວດໝູ່
+        <button onClick={openCreate} className="flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700">
+          <Plus className="h-4 w-4" />
+          ເພີ່ມໝວດໝູ່
         </button>
       </div>
 
@@ -94,8 +96,9 @@ export default function CategoriesPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {categories.length === 0 ? (
-            <div className="col-span-full rounded-xl border bg-card p-12 text-center text-muted-foreground">
-              ຍັງບໍ່ມີໝວດໝູ່
+            <div className="col-span-full flex flex-col items-center rounded-xl border bg-card p-12 text-muted-foreground">
+              <Tag className="h-10 w-10 mb-2 opacity-40" />
+              <p>ຍັງບໍ່ມີໝວດໝູ່</p>
             </div>
           ) : (
             categories.map((c) => (
@@ -111,8 +114,8 @@ export default function CategoriesPage() {
                   </span>
                 </div>
                 <div className="mt-4 flex gap-2">
-                  <button onClick={() => openEdit(c)} className="rounded border px-3 py-1 text-xs text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950">ແກ້ໄຂ</button>
-                  <button onClick={() => handleDelete(c.id)} className="rounded border px-3 py-1 text-xs text-red-600 hover:bg-red-50 dark:hover:bg-red-950">ລຶບ</button>
+                  <button onClick={() => openEdit(c)} className="inline-flex items-center gap-1 rounded border px-3 py-1 text-xs text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950"><Pencil className="h-3 w-3" /> ແກ້ໄຂ</button>
+                  <button onClick={() => handleDelete(c.id)} className="inline-flex items-center gap-1 rounded border px-3 py-1 text-xs text-red-600 hover:bg-red-50 dark:hover:bg-red-950"><Trash2 className="h-3 w-3" /> ລຶບ</button>
                 </div>
               </div>
             ))
