@@ -1,29 +1,49 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
-import { Eye, FileText, X } from 'lucide-react';
+import { Eye, FileText, X, Printer } from 'lucide-react';
 
 import { api } from '@/lib/api';
 import { formatLAK } from '@/lib/utils';
+import { Receipt } from '@/components/receipt';
+
+interface OrderItem {
+  id?: string;
+  quantity: number;
+  unitPrice: number;
+  discountAmount?: number;
+  taxAmount?: number;
+  total?: number;
+  productName?: string;
+  product: { name: string; nameLo?: string };
+}
 
 interface Order {
   id: string;
   orderNumber: string;
+  subtotal?: number;
+  discountType?: string;
+  discountValue?: number;
+  discountAmount?: number;
+  taxAmount?: number;
+  tipAmount?: number;
   total: number;
   status: string;
   paymentMethod?: string;
   createdAt: string;
   employee?: { fullName: string };
-  customer?: { fullName: string };
-  items: Array<{ quantity: number; unitPrice: number; product: { name: string } }>;
+  customer?: { name?: string; fullName?: string; phone?: string };
+  items: OrderItem[];
+  payments?: Array<{ method: string; amount: number; receivedAmount?: number; changeAmount?: number }>;
+  store?: { name: string; address?: string; phone?: string; currency?: string };
 }
 
 const statusMap: Record<string, { label: string; color: string }> = {
-  COMPLETED: { label: 'ສຳເລັດ', color: 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300' },
-  PENDING: { label: 'ລໍຖ້າ', color: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300' },
-  CANCELLED: { label: 'ຍົກເລີກ', color: 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300' },
-  REFUNDED: { label: 'ຄືນເງິນ', color: 'bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-300' },
+  open: { label: 'ເປີດ', color: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300' },
+  completed: { label: 'ສຳເລັດ', color: 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300' },
+  voided: { label: 'ຍົກເລີກ', color: 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300' },
+  refunded: { label: 'ຄືນເງິນ', color: 'bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-300' },
 };
 
 export default function OrdersPage() {
@@ -31,6 +51,18 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [receiptData, setReceiptData] = useState<Order | null>(null);
+  const receiptRef = useRef<HTMLDivElement>(null);
+
+  const handlePrintReceipt = async (orderId: string) => {
+    try {
+      const res = await api.get(`/orders/${orderId}/receipt`);
+      setReceiptData(res.data);
+      setTimeout(() => window.print(), 300);
+    } catch {
+      toast.error('ບໍ່ສາມາດໂຫຼດໃບບິນໄດ້');
+    }
+  };
 
   const fetchOrders = useCallback(async () => {
     try {
@@ -56,7 +88,7 @@ export default function OrdersPage() {
 
       {/* Filters */}
       <div className="mb-4 flex gap-2">
-        {['', 'COMPLETED', 'PENDING', 'CANCELLED', 'REFUNDED'].map((s) => (
+        {['', 'open', 'completed', 'voided', 'refunded'].map((s) => (
           <button
             key={s}
             onClick={() => setStatusFilter(s)}
@@ -107,15 +139,16 @@ export default function OrdersPage() {
                       {new Date(o.createdAt).toLocaleDateString('lo-LA')}
                     </td>
                     <td className="px-4 py-3">{o.employee?.fullName || '—'}</td>
-                    <td className="px-4 py-3">{o.customer?.fullName || 'Walk-in'}</td>
+                    <td className="px-4 py-3">{o.customer?.name || o.customer?.fullName || 'Walk-in'}</td>
                     <td className="px-4 py-3 text-center">
                       <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusMap[o.status]?.color || 'bg-gray-100'}`}>
                         {statusMap[o.status]?.label || o.status}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right font-semibold">{formatLAK(o.total)}</td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-right space-x-2">
                       <button onClick={() => setSelectedOrder(o)} className="inline-flex items-center gap-1 text-blue-600 hover:underline text-xs"><Eye className="h-3.5 w-3.5" /> ເບິ່ງ</button>
+                      <button onClick={() => handlePrintReceipt(o.id)} className="inline-flex items-center gap-1 text-gray-600 hover:underline text-xs"><Printer className="h-3.5 w-3.5" /> ພິມ</button>
                     </td>
                   </tr>
                 ))
@@ -138,7 +171,7 @@ export default function OrdersPage() {
             <div className="space-y-2 text-sm">
               <p><span className="text-muted-foreground">ວັນທີ:</span> {new Date(selectedOrder.createdAt).toLocaleString('lo-LA')}</p>
               <p><span className="text-muted-foreground">ພະນັກງານ:</span> {selectedOrder.employee?.fullName || '—'}</p>
-              <p><span className="text-muted-foreground">ລູກຄ້າ:</span> {selectedOrder.customer?.fullName || 'Walk-in'}</p>
+              <p><span className="text-muted-foreground">ລູກຄ້າ:</span> {selectedOrder.customer?.name || selectedOrder.customer?.fullName || 'Walk-in'}</p>
             </div>
             <div className="mt-4 divide-y rounded-lg border">
               {selectedOrder.items.map((item, i) => (
@@ -152,10 +185,50 @@ export default function OrdersPage() {
                 <span className="font-medium">{formatLAK(selectedOrder.total)}</span>
               </div>
             </div>
-            <div className="mt-4 flex justify-end">
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                onClick={() => handlePrintReceipt(selectedOrder.id)}
+                className="inline-flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm text-white hover:bg-orange-700"
+              >
+                <Printer className="h-4 w-4" /> ພິມໃບບິນ
+              </button>
               <button onClick={() => setSelectedOrder(null)} className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm hover:bg-muted"><X className="h-4 w-4" /> ປິດ</button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Hidden Receipt for printing */}
+      {receiptData && (
+        <div className="hidden print:block">
+          <Receipt
+            ref={receiptRef}
+            data={{
+              orderNumber: receiptData.orderNumber,
+              createdAt: receiptData.createdAt,
+              subtotal: receiptData.subtotal || receiptData.total,
+              discountType: receiptData.discountType,
+              discountValue: receiptData.discountValue || 0,
+              discountAmount: receiptData.discountAmount || 0,
+              taxAmount: receiptData.taxAmount || 0,
+              tipAmount: receiptData.tipAmount || 0,
+              total: receiptData.total,
+              items: receiptData.items.map((item) => ({
+                id: item.id || '',
+                productName: item.productName || item.product?.name || '',
+                quantity: item.quantity,
+                unitPrice: item.unitPrice,
+                discountAmount: item.discountAmount || 0,
+                taxAmount: item.taxAmount || 0,
+                total: item.total || item.unitPrice * item.quantity,
+                product: item.product,
+              })),
+              payments: receiptData.payments || [],
+              employee: receiptData.employee,
+              customer: receiptData.customer ? { name: receiptData.customer.name || receiptData.customer.fullName || '', phone: receiptData.customer.phone } : undefined,
+              store: receiptData.store,
+            }}
+          />
         </div>
       )}
     </div>

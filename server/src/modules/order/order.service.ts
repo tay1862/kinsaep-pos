@@ -227,6 +227,21 @@ export class OrderService {
     return order;
   }
 
+  async getReceipt(storeId: string, id: string) {
+    const order = await this.prisma.order.findFirst({
+      where: { id, storeId },
+      include: {
+        items: { include: { product: { select: { id: true, name: true, nameLo: true } } } },
+        payments: true,
+        customer: { select: { id: true, name: true, phone: true } },
+        employee: { select: { id: true, fullName: true } },
+        store: { select: { id: true, name: true, address: true, phone: true, currency: true } },
+      },
+    });
+    if (!order) throw new NotFoundException('Order not found');
+    return order;
+  }
+
   async refund(storeId: string, id: string, reason: string) {
     const order = await this.findOne(storeId, id);
     if (order.status !== 'completed') {

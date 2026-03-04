@@ -48,6 +48,14 @@ export class OrderController {
     return this.orderService.findOne(storeId, id);
   }
 
+  @Get(':id/receipt')
+  getReceipt(
+    @CurrentUser('storeId') storeId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.orderService.getReceipt(storeId, id);
+  }
+
   @Post(':id/refund')
   @HttpCode(HttpStatus.OK)
   refund(
