@@ -43,6 +43,21 @@ export class CustomerService {
   async findOne(tenantId: string, id: string) {
     const customer = await this.prisma.customer.findFirst({
       where: { id, tenantId },
+      include: {
+        orders: {
+          orderBy: { createdAt: 'desc' },
+          take: 20,
+          select: {
+            id: true,
+            orderNumber: true,
+            total: true,
+            status: true,
+            createdAt: true,
+            items: { select: { productName: true, quantity: true, unitPrice: true, total: true } },
+          },
+        },
+        _count: { select: { orders: true } },
+      },
     });
     if (!customer) throw new NotFoundException('Customer not found');
     return customer;

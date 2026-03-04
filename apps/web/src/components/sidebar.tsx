@@ -9,6 +9,9 @@ import {
   Tag,
   Receipt,
   Users,
+  UserCog,
+  Warehouse,
+  BarChart3,
   Clock,
   Settings,
   LogOut,
@@ -24,7 +27,10 @@ const navItems: { href: string; label: string; icon: LucideIcon }[] = [
   { href: '/dashboard/categories', label: 'ໝວດໝູ່', icon: Tag },
   { href: '/dashboard/orders', label: 'ອໍເດີ', icon: Receipt },
   { href: '/dashboard/customers', label: 'ລູກຄ້າ', icon: Users },
+  { href: '/dashboard/employees', label: 'ພະນັກງານ', icon: UserCog },
+  { href: '/dashboard/inventory', label: 'ສະຕືອກ', icon: Warehouse },
   { href: '/dashboard/shifts', label: 'ຈັດການກະ', icon: Clock },
+  { href: '/dashboard/reports', label: 'ລາຍງານ', icon: BarChart3 },
   { href: '/dashboard/settings', label: 'ຕັ້ງຄ່າ', icon: Settings },
 ];
 

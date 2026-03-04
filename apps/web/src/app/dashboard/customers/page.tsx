@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { toast } from 'sonner';
-import { Plus, Users } from 'lucide-react';
+import Link from 'next/link';
+import { Plus, Users, Eye } from 'lucide-react';
 
 import { api } from '@/lib/api';
 
@@ -79,6 +80,7 @@ export default function CustomersPage() {
                 <th className="px-4 py-3 text-left font-medium">ອີເມວ</th>
                 <th className="px-4 py-3 text-right font-medium">ແຕ້ມສະສົມ</th>
                 <th className="px-4 py-3 text-left font-medium">ວັນທີລົງທະບຽນ</th>
+                <th className="px-4 py-3 text-right font-medium"></th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -93,8 +95,10 @@ export default function CustomersPage() {
                 </tr>
               ) : (
                 customers.map((c) => (
-                  <tr key={c.id} className="hover:bg-muted/30">
-                    <td className="px-4 py-3 font-medium">{c.name}</td>
+                  <tr key={c.id} className="hover:bg-muted/30 cursor-pointer">
+                    <td className="px-4 py-3 font-medium">
+                      <Link href={`/dashboard/customers/${c.id}`} className="text-orange-600 hover:underline">{c.name}</Link>
+                    </td>
                     <td className="px-4 py-3 text-muted-foreground">{c.phone || '—'}</td>
                     <td className="px-4 py-3 text-muted-foreground">{c.email || '—'}</td>
                     <td className="px-4 py-3 text-right">
@@ -104,6 +108,11 @@ export default function CustomersPage() {
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">
                       {new Date(c.createdAt).toLocaleDateString('lo-LA')}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <Link href={`/dashboard/customers/${c.id}`} className="text-blue-600 hover:underline text-xs inline-flex items-center gap-1">
+                        <Eye className="h-3.5 w-3.5" /> ເບິ່ງ
+                      </Link>
                     </td>
                   </tr>
                 ))
