@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
+  ShoppingCart,
   Package,
   Tag,
   Receipt,
@@ -17,6 +18,7 @@ import { useAuthStore } from '@/stores/auth.store';
 
 const navItems: { href: string; label: string; icon: LucideIcon }[] = [
   { href: '/dashboard', label: 'ໜ້າຫຼັກ', icon: LayoutDashboard },
+  { href: '/dashboard/pos', label: 'ຂາຍສິນຄ້າ', icon: ShoppingCart },
   { href: '/dashboard/products', label: 'ສິນຄ້າ', icon: Package },
   { href: '/dashboard/categories', label: 'ໝວດໝູ່', icon: Tag },
   { href: '/dashboard/orders', label: 'ອໍເດີ', icon: Receipt },
