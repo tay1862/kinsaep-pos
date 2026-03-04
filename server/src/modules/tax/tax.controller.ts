@@ -14,10 +14,13 @@ import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { TaxService, CreateTaxDto, UpdateTaxDto } from './tax.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { RolesGuard } from '../../common/guards/roles.guard';
 
 @ApiTags('Taxes')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('owner', 'manager')
 @Controller('taxes')
 export class TaxController {
   constructor(private readonly taxService: TaxService) {}

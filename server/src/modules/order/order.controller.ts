@@ -15,6 +15,8 @@ import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { OrderService, CreateOrderDto } from './order.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { RolesGuard } from '../../common/guards/roles.guard';
 
 @ApiTags('Orders')
 @ApiBearerAuth()
@@ -58,6 +60,8 @@ export class OrderController {
 
   @Post(':id/refund')
   @HttpCode(HttpStatus.OK)
+  @UseGuards(RolesGuard)
+  @Roles('owner', 'manager')
   refund(
     @CurrentUser('storeId') storeId: string,
     @Param('id', ParseUUIDPipe) id: string,
@@ -68,6 +72,8 @@ export class OrderController {
 
   @Post(':id/void')
   @HttpCode(HttpStatus.OK)
+  @UseGuards(RolesGuard)
+  @Roles('owner', 'manager')
   voidOrder(
     @CurrentUser('storeId') storeId: string,
     @Param('id', ParseUUIDPipe) id: string,
