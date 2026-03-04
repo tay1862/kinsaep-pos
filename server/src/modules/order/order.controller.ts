@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 
-import { OrderService } from './order.service';
+import { OrderService, CreateOrderDto } from './order.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 
@@ -27,9 +27,9 @@ export class OrderController {
   create(
     @CurrentUser('storeId') storeId: string,
     @CurrentUser('userId') employeeId: string,
-    @Body() dto: Record<string, unknown>,
+    @Body() dto: CreateOrderDto,
   ) {
-    return this.orderService.create(storeId, employeeId, dto as never);
+    return this.orderService.create(storeId, employeeId, dto);
   }
 
   @Get()
@@ -56,5 +56,15 @@ export class OrderController {
     @Body('reason') reason: string,
   ) {
     return this.orderService.refund(storeId, id, reason);
+  }
+
+  @Post(':id/void')
+  @HttpCode(HttpStatus.OK)
+  voidOrder(
+    @CurrentUser('storeId') storeId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body('reason') reason: string,
+  ) {
+    return this.orderService.voidOrder(storeId, id, reason);
   }
 }

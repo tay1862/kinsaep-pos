@@ -10,6 +10,8 @@ import { OrderModule } from './modules/order/order.module';
 import { HealthModule } from './modules/health/health.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { CustomerModule } from './modules/customer/customer.module';
+import { TaxModule } from './modules/tax/tax.module';
+import { ShiftModule } from './modules/shift/shift.module';
 
 @Module({
   imports: [
@@ -26,6 +28,8 @@ import { CustomerModule } from './modules/customer/customer.module';
     HealthModule,
     DashboardModule,
     CustomerModule,
+    TaxModule,
+    ShiftModule,
   ],
 })
 export class AppModule {}

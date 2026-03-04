@@ -3,58 +3,99 @@ import { format } from 'date-fns';
 
 import { PrismaService } from '../../prisma/prisma.service';
 
+export interface CreateOrderItemDto {
+  productId: string;
+  variantId?: string;
+  quantity: number;
+  unitPrice: number;
+  note?: string;
+  discountType?: string;
+  discountValue?: number;
+  modifiers?: Array<{ modifierId: string; name: string; price: number }>;
+}
+
+export interface CreatePaymentDto {
+  method: string; // cash, bank_transfer, qr, card
+  amount: number;
+  receivedAmount?: number;
+  reference?: string;
+}
+
+export interface CreateOrderDto {
+  customerId?: string;
+  shiftId?: string;
+  diningOption?: string;
+  items: CreateOrderItemDto[];
+  discountType?: string;
+  discountValue?: number;
+  tipAmount?: number;
+  note?: string;
+  payments?: CreatePaymentDto[];
+}
+
 @Injectable()
 export class OrderService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(
-    storeId: string,
-    employeeId: string,
-    dto: {
-      customerId?: string;
-      diningOption?: string;
-      items: Array<{
-        productId: string;
-        variantId?: string;
-        quantity: number;
-        unitPrice: number;
-        note?: string;
-        modifiers?: Array<{ modifierId: string; name: string; price: number }>;
-      }>;
-      discountType?: string;
-      discountValue?: number;
-      tipAmount?: number;
-      note?: string;
-      payments?: Array<{
-        method: string;
-        amount: number;
-        receivedAmount?: number;
-        reference?: string;
-      }>;
-    },
-  ) {
+  async create(storeId: string, employeeId: string, dto: CreateOrderDto) {
     const orderNumber = await this.generateOrderNumber(storeId);
 
-    // Calculate totals
+    // Load store tax configuration
+    const taxes = await this.prisma.tax.findMany({
+      where: { storeId, isActive: true, isDefault: true },
+    });
+    const taxRate = taxes.reduce((sum, t) => sum + t.rate, 0);
+
+    // Resolve product names & prices from DB
+    const productIds = dto.items.map((i) => i.productId);
+    const products = await this.prisma.product.findMany({
+      where: { id: { in: productIds } },
+      select: { id: true, name: true, price: true },
+    });
+    const productMap = new Map(products.map((p) => [p.id, p]));
+
+    // Calculate item totals
     let subtotal = 0;
     const orderItems = dto.items.map((item) => {
+      const product = productMap.get(item.productId);
+      const unitPrice = item.unitPrice || product?.price || 0;
       const modifierTotal = (item.modifiers || []).reduce((sum, m) => sum + m.price, 0);
-      const itemTotal = (item.unitPrice + modifierTotal) * item.quantity;
-      subtotal += itemTotal;
+      const lineGross = (unitPrice + modifierTotal) * item.quantity;
+
+      // Item-level discount
+      let itemDiscountAmount = 0;
+      if (item.discountType && item.discountValue) {
+        itemDiscountAmount =
+          item.discountType === 'percentage'
+            ? lineGross * (item.discountValue / 100)
+            : item.discountValue;
+      }
+
+      const lineAfterDiscount = lineGross - itemDiscountAmount;
+
+      // Item-level tax
+      const itemTaxAmount = taxRate > 0 ? lineAfterDiscount * (taxRate / 100) : 0;
+
+      const itemTotal = lineAfterDiscount + itemTaxAmount;
+      subtotal += lineAfterDiscount;
 
       return {
         productId: item.productId,
         variantId: item.variantId,
-        productName: '', // Will be filled from DB
+        productName: product?.name || 'Unknown',
         variantName: null as string | null,
         quantity: item.quantity,
-        unitPrice: item.unitPrice,
-        total: itemTotal,
+        unitPrice,
+        discountType: item.discountType,
+        discountValue: item.discountValue || 0,
+        discountAmount: itemDiscountAmount,
+        taxAmount: Math.round(itemTaxAmount),
+        total: Math.round(itemTotal),
         note: item.note,
       };
     });
 
-    // Calculate discount
+    // Order-level discount
     let discountAmount = 0;
     if (dto.discountType && dto.discountValue) {
       discountAmount =
@@ -62,20 +103,14 @@ export class OrderService {
           ? subtotal * (dto.discountValue / 100)
           : dto.discountValue;
     }
+    discountAmount = Math.round(discountAmount);
 
-    const total = subtotal - discountAmount + (dto.tipAmount || 0);
+    const afterDiscount = subtotal - discountAmount;
 
-    // Resolve product names
-    const productIds = dto.items.map((i) => i.productId);
-    const products = await this.prisma.product.findMany({
-      where: { id: { in: productIds } },
-      select: { id: true, name: true },
-    });
-    const productMap = new Map(products.map((p) => [p.id, p.name]));
+    // Order-level tax (on the discounted subtotal)
+    const taxAmount = taxRate > 0 ? Math.round(afterDiscount * (taxRate / 100)) : 0;
 
-    for (const item of orderItems) {
-      item.productName = productMap.get(item.productId) || 'Unknown';
-    }
+    const total = Math.round(afterDiscount + taxAmount + (dto.tipAmount || 0));
 
     // Determine status
     const status = dto.payments && dto.payments.length > 0 ? 'completed' : 'open';
@@ -86,12 +121,14 @@ export class OrderService {
         storeId,
         employeeId,
         customerId: dto.customerId,
+        shiftId: dto.shiftId,
         diningOption: dto.diningOption,
         status,
-        subtotal,
+        subtotal: Math.round(subtotal),
         discountType: dto.discountType,
         discountValue: dto.discountValue || 0,
         discountAmount,
+        taxAmount,
         tipAmount: dto.tipAmount || 0,
         total,
         note: dto.note,
@@ -102,18 +139,21 @@ export class OrderService {
           ? {
               create: dto.payments.map((p) => ({
                 method: p.method,
-                amount: p.amount,
-                receivedAmount: p.receivedAmount,
-                changeAmount: p.receivedAmount ? p.receivedAmount - p.amount : undefined,
+                amount: Math.round(p.amount),
+                receivedAmount: p.receivedAmount ? Math.round(p.receivedAmount) : undefined,
+                changeAmount: p.receivedAmount
+                  ? Math.round(p.receivedAmount - p.amount)
+                  : undefined,
                 reference: p.reference,
               })),
             }
           : undefined,
       },
       include: {
-        items: true,
+        items: { include: { product: { select: { id: true, name: true } } } },
         payments: true,
         customer: true,
+        employee: { select: { id: true, fullName: true } },
       },
     });
 
@@ -193,11 +233,50 @@ export class OrderService {
       throw new BadRequestException('Only completed orders can be refunded');
     }
 
-    return this.prisma.order.update({
+    const updated = await this.prisma.order.update({
       where: { id },
       data: { status: 'refunded', note: `Refund: ${reason}` },
       include: { items: true, payments: true },
     });
+
+    // Restore inventory
+    await this.restoreInventory(
+      storeId,
+      order.items.map((i) => ({
+        productId: i.productId,
+        variantId: i.variantId || undefined,
+        quantity: i.quantity,
+      })),
+    );
+
+    return updated;
+  }
+
+  async voidOrder(storeId: string, id: string, reason: string) {
+    const order = await this.findOne(storeId, id);
+    if (order.status === 'refunded' || order.status === 'voided') {
+      throw new BadRequestException('Order is already refunded or voided');
+    }
+
+    const updated = await this.prisma.order.update({
+      where: { id },
+      data: { status: 'voided', note: `Void: ${reason}` },
+      include: { items: true, payments: true },
+    });
+
+    // Restore inventory if order was completed
+    if (order.status === 'completed') {
+      await this.restoreInventory(
+        storeId,
+        order.items.map((i) => ({
+          productId: i.productId,
+          variantId: i.variantId || undefined,
+          quantity: i.quantity,
+        })),
+      );
+    }
+
+    return updated;
   }
 
   private async generateOrderNumber(storeId: string): Promise<string> {
@@ -216,18 +295,38 @@ export class OrderService {
     items: Array<{ productId: string; variantId?: string; quantity: number }>,
   ) {
     for (const item of items) {
-      const where = {
-        productId_variantId_storeId: {
-          productId: item.productId,
-          variantId: item.variantId || '',
-          storeId,
-        },
-      };
-
       try {
         await this.prisma.inventory.update({
-          where,
+          where: {
+            productId_variantId_storeId: {
+              productId: item.productId,
+              variantId: item.variantId || '',
+              storeId,
+            },
+          },
           data: { quantity: { decrement: item.quantity } },
+        });
+      } catch {
+        // Inventory record may not exist — skip
+      }
+    }
+  }
+
+  private async restoreInventory(
+    storeId: string,
+    items: Array<{ productId: string; variantId?: string; quantity: number }>,
+  ) {
+    for (const item of items) {
+      try {
+        await this.prisma.inventory.update({
+          where: {
+            productId_variantId_storeId: {
+              productId: item.productId,
+              variantId: item.variantId || '',
+              storeId,
+            },
+          },
+          data: { quantity: { increment: item.quantity } },
         });
       } catch {
         // Inventory record may not exist — skip
