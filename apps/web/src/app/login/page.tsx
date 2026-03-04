@@ -19,7 +19,9 @@ export default function LoginPage() {
     try {
       await login(phone, password);
       toast.success('ເຂົ້າສູ່ລະບົບສຳເລັດ');
-      router.push('/dashboard');
+      const params = new URLSearchParams(window.location.search);
+      const redirect = params.get('redirect') || '/dashboard';
+      window.location.href = redirect;
     } catch {
       toast.error('ເບີໂທ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ');
     } finally {

@@ -1,7 +1,18 @@
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
+import Constants from 'expo-constants';
 
-const API_BASE = 'http://localhost:3001/v1';
+function getApiBase(): string {
+  // In Expo Go, get the dev machine IP from the debugger host
+  const debuggerHost = Constants.expoConfig?.hostUri;
+  if (debuggerHost) {
+    const ip = debuggerHost.split(':')[0];
+    return `http://${ip}:3001/v1`;
+  }
+  return 'http://localhost:3001/v1';
+}
+
+const API_BASE = getApiBase();
 
 export const api = axios.create({
   baseURL: API_BASE,

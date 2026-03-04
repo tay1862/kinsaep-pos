@@ -43,6 +43,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
 
     localStorage.setItem('accessToken', result.accessToken);
     localStorage.setItem('refreshToken', result.refreshToken);
+    document.cookie = `accessToken=${result.accessToken}; path=/; max-age=86400`;
     localStorage.setItem('user', JSON.stringify(result.user));
     localStorage.setItem('tenant', JSON.stringify(result.tenant));
     localStorage.setItem('stores', JSON.stringify(result.stores));
@@ -72,6 +73,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
     localStorage.removeItem('tenant');
     localStorage.removeItem('stores');
     localStorage.removeItem('selectedStoreId');
+    document.cookie = 'accessToken=; path=/; max-age=0';
 
     set({
       user: null,

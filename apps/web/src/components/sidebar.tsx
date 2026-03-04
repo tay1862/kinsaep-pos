@@ -17,6 +17,11 @@ export function Sidebar() {
   const pathname = usePathname();
   const { user, logout } = useAuthStore();
 
+  const handleLogout = () => {
+    logout();
+    window.location.href = '/login';
+  };
+
   const isActive = (href: string) => {
     if (href === '/dashboard') return pathname === '/dashboard';
     return pathname.startsWith(href);
@@ -58,7 +63,7 @@ export function Sidebar() {
             <p className="text-xs text-muted-foreground">{user?.phone}</p>
           </div>
           <button
-            onClick={logout}
+            onClick={handleLogout}
             className="w-full rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-destructive hover:text-destructive-foreground"
           >
             ອອກຈາກລະບົບ

@@ -33,14 +33,17 @@ api.interceptors.response.use(
           });
           localStorage.setItem('accessToken', data.data.accessToken);
           localStorage.setItem('refreshToken', data.data.refreshToken);
+          document.cookie = `accessToken=${data.data.accessToken}; path=/; max-age=86400`;
           originalRequest.headers.Authorization = `Bearer ${data.data.accessToken}`;
           return api(originalRequest);
         } catch {
           localStorage.removeItem('accessToken');
           localStorage.removeItem('refreshToken');
+          document.cookie = 'accessToken=; path=/; max-age=0';
           window.location.href = '/login';
         }
       } else {
+        document.cookie = 'accessToken=; path=/; max-age=0';
         window.location.href = '/login';
       }
     }
