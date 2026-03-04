@@ -9,8 +9,8 @@ import { useAuthStore } from '@/stores/auth.store';
 export default function LoginPage() {
   const router = useRouter();
   const login = useAuthStore((s) => s.login);
-  const [phone, setPhone] = useState('+8562012345678');
-  const [password, setPassword] = useState('password123');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -40,15 +40,15 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
             <label htmlFor="phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-              ເບີໂທລະສັບ
+              ຊື່ຜູ້ໃຊ້ / ເບີໂທ
             </label>
             <input
               id="phone"
-              type="tel"
+              type="text"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               className="mt-1 block w-full rounded-lg border border-gray-300 px-4 py-3 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
-              placeholder="+856..."
+              placeholder="Username"
               required
             />
           </div>
@@ -78,7 +78,7 @@ export default function LoginPage() {
         </form>
 
         <p className="text-center text-xs text-gray-400">
-          Demo: +8562012345678 / password123
+          KINSAEP POS &copy; {new Date().getFullYear()}
         </p>
       </div>
     </div>

@@ -1,47 +1,76 @@
 version: '3.8'
 
 services:
+  # ═══════════════════════════════════
+  # PostgreSQL Database
+  # ═══════════════════════════════════
   postgres:
     image: postgres:16-alpine
-    container_name: kinsaep-postgres
+    container_name: kinsaep-db
+    restart: always
     environment:
-      POSTGRES_USER: kinsaep
-      POSTGRES_PASSWORD: kinsaep_dev
-      POSTGRES_DB: kinsaep_dev
-    ports:
-      - '5433:5432'
+      POSTGRES_USER: ${DB_USER:-kinsaep}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-kinsaep_prod_secret}
+      POSTGRES_DB: ${DB_NAME:-kinsaep_prod}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U kinsaep']
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER:-kinsaep}']
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - kinsaep-network
 
-  redis:
-    image: redis:7-alpine
-    container_name: kinsaep-redis
+  # ═══════════════════════════════════
+  # Backend API (NestJS) — Port 3007
+  # ═══════════════════════════════════
+  api:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: kinsaep-api
+    restart: always
     ports:
-      - '6379:6379'
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  meilisearch:
-    image: getmeili/meilisearch:v1.6
-    container_name: kinsaep-meilisearch
+      - '3007:3007'
     environment:
-      MEILI_MASTER_KEY: masterKey
+      DATABASE_URL: postgresql://${DB_USER:-kinsaep}:${DB_PASSWORD:-kinsaep_prod_secret}@postgres:5432/${DB_NAME:-kinsaep_prod}
+      JWT_SECRET: ${JWT_SECRET:-change-me-to-random-64-char-string}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-me-to-another-random-64-char}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+      PORT: 3007
+      NODE_ENV: production
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - kinsaep-network
+
+  # ═══════════════════════════════════
+  # Web Dashboard (Next.js) — Port 3000
+  # ═══════════════════════════════════
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:3007/v1}
+    container_name: kinsaep-web
+    restart: always
     ports:
-      - '7700:7700'
-    volumes:
-      - meilisearch_data:/meili_data
+      - '3000:3000'
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3007/v1}
+    depends_on:
+      - api
+    networks:
+      - kinsaep-network
 
 volumes:
   postgres_data:
-  redis_data:
-  meilisearch_data:
+
+networks:
+  kinsaep-network:
+    driver: bridge

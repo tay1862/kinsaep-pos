@@ -98,47 +98,65 @@
 
 ---
 
-## 🚀 Quick Start (Development)
+## 🚀 Quick Start — Docker (Production)
 
 ### Prerequisites
+- Docker & Docker Compose
 
+### Deploy in 3 Steps
+
+```bash
+# 1. Clone repository
+git clone https://github.com/tay1862/kinsaep-pos.git
+cd kinsaep-pos
+
+# 2. Setup environment
+cp .env.docker .env
+# Edit .env — change JWT_SECRET and DB_PASSWORD!
+
+# 3. Start everything
+docker compose up -d --build
+
+# 4. Seed database (first time only)
+docker compose exec api npx prisma db seed
+```
+
+**Done!** 🎉
+- **API**: http://localhost:3007/v1
+- **Web**: http://localhost:3000
+- **Login**: `aphiluck` / `Te1862005`
+
+---
+
+## 🛠️ Quick Start — Development
+
+### Prerequisites
 - Node.js 20+
 - pnpm 9+
-- Docker & Docker Compose (สำหรับ PostgreSQL + Redis)
-- Expo CLI (`npx expo`)
-- iOS Simulator (macOS) หรือ Android Emulator
+- PostgreSQL 16
 
 ### Setup
 
 ```bash
-# 1. Clone repository
-git clone https://github.com/your-org/kinsaep-pos.git
-cd kinsaep-pos
-
-# 2. Install dependencies
+# 1. Install dependencies
 pnpm install
 
-# 3. Start database services
-docker-compose up -d
-
-# 4. Setup environment variables
+# 2. Setup environment
 cp .env.example .env
-# แก้ไข .env ตามต้องการ
+# Edit .env with your database connection
 
-# 5. Run database migrations
-pnpm db:migrate
+# 3. Run migrations & seed
+cd server
+npx prisma migrate deploy
+npx prisma db seed
 
-# 6. Seed initial data
-pnpm db:seed
-
-# 7. Start development servers
-pnpm dev          # Start all (API + Web + Mobile)
-pnpm dev:api      # API server only (port 3001)
-pnpm dev:web      # Web dashboard only (port 3000)
-pnpm dev:mobile   # Mobile app (Expo)
+# 4. Start servers
+npm run dev              # API server (port 3007)
+cd ../apps/web && npm run dev   # Web (port 3000)
+cd ../apps/mobile && npx expo start  # Mobile
 ```
 
-> 📖 คู่มือละเอียด: [06-DEVELOPMENT-GUIDE.md](docs/06-DEVELOPMENT-GUIDE.md)
+> 📖 คู่มือ Deploy เพิ่มเติม: [DEPLOYMENT.md](DEPLOYMENT.md)
 
 ---
 
@@ -228,8 +246,7 @@ All core features are complete and tested. Ready for deployment!
 - PostgreSQL with Prisma ORM
 - 15 models (multi-tenant architecture)
 - Migrations applied
-- Demo data seeded
-- Demo login: `+8562012345678` / `password123`
+- Production seed creates superadmin account
 
 ### 🚀 Ready to Deploy
 See [DEPLOYMENT.md](DEPLOYMENT.md) for complete deployment guide including:

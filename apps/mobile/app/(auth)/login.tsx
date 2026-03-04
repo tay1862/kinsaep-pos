@@ -7,8 +7,8 @@ import { useAuthStore } from '../../src/stores/auth.store';
 export default function LoginScreen() {
   const router = useRouter();
   const login = useAuthStore((s) => s.login);
-  const [phone, setPhone] = useState('+8562012345678');
-  const [password, setPassword] = useState('password123');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async () => {
@@ -31,12 +31,12 @@ export default function LoginScreen() {
       </View>
 
       <View className="bg-white rounded-2xl p-6 shadow-lg">
-        <Text className="text-sm font-medium text-gray-700 mb-1">ເບີໂທລະສັບ</Text>
+        <Text className="text-sm font-medium text-gray-700 mb-1">ຊື່ຜູ້ໃຊ້ / ເບີໂທ</Text>
         <TextInput
           value={phone}
           onChangeText={setPhone}
-          placeholder="+856..."
-          keyboardType="phone-pad"
+          placeholder="Username"
+          autoCapitalize="none"
           className="border border-gray-300 rounded-lg px-4 py-3 mb-4 text-base"
         />
 
@@ -64,7 +64,7 @@ export default function LoginScreen() {
       </View>
 
       <Text className="text-center text-xs text-gray-400 mt-6">
-        Demo: +8562012345678 / password123
+        KINSAEP POS
       </Text>
     </View>
   );

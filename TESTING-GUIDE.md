@@ -26,8 +26,8 @@ curl http://localhost:3001/v1/health
 curl -X POST http://localhost:3001/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{
-    "phone": "+8562012345678",
-    "password": "password123"
+    "phone": "aphiluck",
+    "password": "Te1862005"
   }'
 ```
 
@@ -70,7 +70,7 @@ Web จะรันที่: http://localhost:3000
 #### 🔐 Authentication
 - [ ] เปิด http://localhost:3000
 - [ ] ควรถูก redirect ไป `/login`
-- [ ] Login ด้วย: `+8562012345678` / `password123`
+- [ ] Login ด้วย: `aphiluck` / `Te1862005`
 - [ ] ควรเข้าสู่ Dashboard สำเร็จ
 - [ ] ลอง Logout แล้ว login อีกครั้ง
 
@@ -197,7 +197,7 @@ npx expo start
 #### 🔐 Login
 - [ ] เปิดแอพ
 - [ ] เห็นหน้า Login
-- [ ] Login ด้วย: `+8562012345678` / `password123`
+- [ ] Login ด้วย: `aphiluck` / `Te1862005`
 - [ ] เข้าสู่แอพสำเร็จ
 
 #### 🏠 Home Tab

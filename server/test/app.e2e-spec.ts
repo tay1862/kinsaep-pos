@@ -41,10 +41,10 @@ describe('KINSAEP POS API (e2e)', () => {
   // AUTH
   // ═══════════════════════════════════════
   describe('Auth', () => {
-    it('POST /v1/auth/login with demo credentials', async () => {
+    it('POST /v1/auth/login with valid credentials', async () => {
       const res = await request(app.getHttpServer())
         .post('/v1/auth/login')
-        .send({ phone: '+8562012345678', password: 'password123' })
+        .send({ phone: 'aphiluck', password: 'Te1862005' })
         .expect(201);
 
       expect(res.body.accessToken).toBeDefined();
@@ -55,7 +55,7 @@ describe('KINSAEP POS API (e2e)', () => {
     it('POST /v1/auth/login with wrong password should 401', () => {
       return request(app.getHttpServer())
         .post('/v1/auth/login')
-        .send({ phone: '+8562012345678', password: 'wrong' })
+        .send({ phone: 'aphiluck', password: 'wrong' })
         .expect(401);
     });
 

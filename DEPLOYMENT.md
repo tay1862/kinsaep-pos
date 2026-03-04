@@ -1,5 +1,52 @@
 # KINSAEP POS - Production Deployment Guide
 
+---
+
+## 🐳 Docker Deployment (Recommended — Easiest!)
+
+Deploy the entire stack with **one command**:
+
+```bash
+# 1. Clone the repo
+git clone https://github.com/tay1862/kinsaep-pos.git
+cd kinsaep-pos
+
+# 2. Copy and edit environment variables
+cp .env.docker .env
+nano .env   # Change JWT_SECRET, DB_PASSWORD, etc.
+
+# 3. Start everything
+docker compose up -d --build
+
+# 4. Seed the database (first time only)
+docker compose exec api npx prisma db seed
+```
+
+**That's it!** The system is now running:
+- **API**: http://localhost:3007/v1
+- **Web**: http://localhost:3000
+- **Login**: `aphiluck` / `Te1862005`
+
+### Docker Commands
+```bash
+# View logs
+docker compose logs -f
+
+# Restart
+docker compose restart
+
+# Stop
+docker compose down
+
+# Rebuild after code changes
+docker compose up -d --build
+
+# Run migrations after schema changes
+docker compose exec api npx prisma migrate deploy
+```
+
+---
+
 ## 📋 Pre-Deployment Checklist
 
 ### 1. Environment Variables
@@ -16,7 +63,7 @@ JWT_EXPIRES_IN="15m"
 JWT_REFRESH_EXPIRES_IN="7d"
 
 # Server
-PORT=3001
+PORT=3007
 NODE_ENV=production
 CORS_ORIGINS="https://yourdomain.com"
 ```
@@ -63,7 +110,7 @@ GRANT ALL PRIVILEGES ON DATABASE kinsaep_prod TO kinsaep;
 ```bash
 cd server
 npx prisma migrate deploy
-npx prisma db seed  # Optional: seed demo data
+npx prisma db seed  # Creates superadmin account
 ```
 
 ---
@@ -108,7 +155,7 @@ npx prisma migrate deploy
 npm run build
 
 # Start with PM2
-pm2 start dist/main.js --name kinsaep-api
+PORT=3007 pm2 start dist/main.js --name kinsaep-api
 pm2 save
 pm2 startup
 ```
@@ -120,7 +167,7 @@ server {
     server_name api.yourdomain.com;
 
     location / {
-        proxy_pass http://localhost:3001;
+        proxy_pass http://localhost:3007;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection 'upgrade';
@@ -201,7 +248,7 @@ npm run test:e2e
 ```
 
 ### 2. Manual Testing Checklist
-- [ ] Login with demo account
+- [ ] Login with superadmin account
 - [ ] Create new product
 - [ ] Create new category
 - [ ] Create new customer
@@ -316,7 +363,7 @@ curl https://api.yourdomain.com/v1/health
 
 ### API Documentation
 - Production: https://api.yourdomain.com/docs (disable in production)
-- Development: http://localhost:3001/docs
+- Development: http://localhost:3007/docs
 
 ---
 
