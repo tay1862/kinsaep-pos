@@ -27,4 +27,29 @@ export class DashboardController {
   ) {
     return this.dashboardService.getSalesSummary(storeId, days || 7);
   }
+
+  @Get('top-products')
+  getTopProducts(
+    @CurrentUser('storeId') storeId: string,
+    @Query('days') days?: number,
+    @Query('limit') limit?: number,
+  ) {
+    return this.dashboardService.getTopProducts(storeId, days || 30, limit || 10);
+  }
+
+  @Get('payment-methods')
+  getPaymentMethodStats(
+    @CurrentUser('storeId') storeId: string,
+    @Query('days') days?: number,
+  ) {
+    return this.dashboardService.getPaymentMethodStats(storeId, days || 30);
+  }
+
+  @Get('hourly-sales')
+  getHourlySales(
+    @CurrentUser('storeId') storeId: string,
+    @Query('date') date?: string,
+  ) {
+    return this.dashboardService.getHourlySales(storeId, date);
+  }
 }

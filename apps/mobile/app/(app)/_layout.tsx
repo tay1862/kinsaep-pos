@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   ShoppingCart,
   Receipt,
+  Clock,
   Settings,
 } from 'lucide-react-native';
 
@@ -37,6 +38,13 @@ export default function AppLayout() {
         options={{
           title: 'ອໍເດີ',
           tabBarIcon: ({ color, size }) => <Receipt size={size} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="shifts"
+        options={{
+          title: 'ກະ',
+          tabBarIcon: ({ color, size }) => <Clock size={size} color={color} />,
         }}
       />
       <Tabs.Screen
