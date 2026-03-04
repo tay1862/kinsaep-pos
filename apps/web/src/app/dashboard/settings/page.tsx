@@ -1,6 +1,7 @@
 'use client';
 
-import { User, Globe, Coins, LogOut, AlertTriangle } from 'lucide-react';
+import Link from 'next/link';
+import { User, Globe, Percent, ChevronRight, LogOut, AlertTriangle } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth.store';
 
 export default function SettingsPage() {
@@ -40,6 +41,23 @@ export default function SettingsPage() {
               </p>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Store Settings Links */}
+      <div className="mt-6 rounded-xl border bg-card p-6 shadow-sm">
+        <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold"><Percent className="h-5 w-5 text-muted-foreground" /> ການຕັ້ງຄ່າຮ້ານ</h2>
+        <div className="space-y-1">
+          <Link
+            href="/dashboard/settings/tax"
+            className="flex items-center justify-between rounded-lg px-3 py-3 hover:bg-accent transition-colors"
+          >
+            <div>
+              <p className="font-medium">ພາສີ</p>
+              <p className="text-sm text-muted-foreground">ຈັດການອັດຕາພາສີ (VAT, ພາສີບໍລິການ)</p>
+            </div>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+          </Link>
         </div>
       </div>
 
