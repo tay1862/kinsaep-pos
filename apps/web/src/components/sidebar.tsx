@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -16,9 +17,11 @@ import {
   Settings,
   LogOut,
   Store,
+  ChevronsUpDown,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth.store';
+import { api } from '@/lib/api';
 
 const navItems: { href: string; label: string; icon: LucideIcon }[] = [
   { href: '/dashboard', label: 'ໜ້າຫຼັກ', icon: LayoutDashboard },
@@ -34,9 +37,41 @@ const navItems: { href: string; label: string; icon: LucideIcon }[] = [
   { href: '/dashboard/settings', label: 'ຕັ້ງຄ່າ', icon: Settings },
 ];
 
+interface StoreInfo {
+  id: string;
+  name: string;
+  address?: string;
+}
+
 export function Sidebar() {
   const pathname = usePathname();
   const { user, logout } = useAuthStore();
+  const [stores, setStores] = useState<StoreInfo[]>([]);
+  const [currentStore, setCurrentStore] = useState<string>('');
+  const [showStoreMenu, setShowStoreMenu] = useState(false);
+
+  const fetchStores = useCallback(async () => {
+    try {
+      const res = await api.get('/stores');
+      const list = res.data || [];
+      setStores(list);
+      if (list.length > 0 && !currentStore) {
+        setCurrentStore(list[0].name);
+      }
+    } catch { /* ignore */ }
+  }, [currentStore]);
+
+  useEffect(() => { fetchStores(); }, [fetchStores]);
+
+  const handleSwitchStore = async (storeId: string) => {
+    try {
+      await api.post('/stores/switch', { storeId });
+      const store = stores.find((s) => s.id === storeId);
+      if (store) setCurrentStore(store.name);
+      setShowStoreMenu(false);
+      window.location.reload();
+    } catch { /* ignore */ }
+  };
 
   const handleLogout = () => {
     logout();
@@ -64,8 +99,43 @@ export function Sidebar() {
           </div>
         </div>
 
+        {/* Store Switcher */}
+        {stores.length > 1 && (
+          <div className="relative border-b border-border px-3 py-2">
+            <button
+              onClick={() => setShowStoreMenu(!showStoreMenu)}
+              className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm hover:bg-accent transition-colors"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Store className="h-4 w-4 text-muted-foreground shrink-0" />
+                <span className="font-medium truncate">{currentStore}</span>
+              </div>
+              <ChevronsUpDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+            </button>
+            {showStoreMenu && (
+              <div className="absolute left-3 right-3 top-full z-50 mt-1 rounded-lg border bg-card shadow-lg">
+                {stores.map((s) => (
+                  <button
+                    key={s.id}
+                    onClick={() => handleSwitchStore(s.id)}
+                    className={`flex w-full items-start gap-2 px-3 py-2 text-left text-sm hover:bg-accent transition-colors first:rounded-t-lg last:rounded-b-lg ${
+                      currentStore === s.name ? 'bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-400' : ''
+                    }`}
+                  >
+                    <Store className="h-4 w-4 mt-0.5 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="font-medium truncate">{s.name}</p>
+                      {s.address && <p className="text-xs text-muted-foreground truncate">{s.address}</p>}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Navigation */}
-        <nav className="flex-1 space-y-1 px-3 py-4">
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
           {navItems.map((item) => (
             <Link
               key={item.href}

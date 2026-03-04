@@ -14,6 +14,7 @@ import { TaxModule } from './modules/tax/tax.module';
 import { ShiftModule } from './modules/shift/shift.module';
 import { EmployeeModule } from './modules/employee/employee.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
+import { StoreModule } from './modules/store/store.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { InventoryModule } from './modules/inventory/inventory.module';
     ShiftModule,
     EmployeeModule,
     InventoryModule,
+    StoreModule,
   ],
 })
 export class AppModule {}

@@ -160,6 +160,29 @@ export class OrderService {
     // Deduct inventory for completed orders
     if (status === 'completed') {
       await this.deductInventory(storeId, dto.items);
+
+      // Award loyalty points: 1 point per 10,000 LAK
+      if (dto.customerId) {
+        const pointsEarned = Math.floor(total / 10000);
+        if (pointsEarned > 0) {
+          await this.prisma.customer.update({
+            where: { id: dto.customerId },
+            data: {
+              points: { increment: pointsEarned },
+              totalSpent: { increment: total },
+              visitCount: { increment: 1 },
+            },
+          });
+        } else {
+          await this.prisma.customer.update({
+            where: { id: dto.customerId },
+            data: {
+              totalSpent: { increment: total },
+              visitCount: { increment: 1 },
+            },
+          });
+        }
+      }
     }
 
     return order;

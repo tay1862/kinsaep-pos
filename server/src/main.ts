@@ -40,8 +40,22 @@ async function bootstrap() {
   if (config.get('NODE_ENV') !== 'production') {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('KINSAEP POS API')
-      .setDescription('API documentation for KINSAEP POS')
-      .setVersion('1.0')
+      .setDescription(
+        'REST API for KINSAEP Point of Sale system.\n\n' +
+        '## Modules\n' +
+        '- **Auth** – Register, Login, Token refresh, Change password\n' +
+        '- **Dashboard** – Stats, Sales summary, Top products, Payment methods, Hourly sales\n' +
+        '- **Products** – CRUD with variants, modifiers, inventory tracking\n' +
+        '- **Categories** – Hierarchical product categories\n' +
+        '- **Orders** – Create, List, Receipt, Void, Refund\n' +
+        '- **Customers** – CRUD with loyalty points and order history\n' +
+        '- **Employees** – CRUD with roles and PIN management\n' +
+        '- **Inventory** – Stock levels, Low-stock alerts, Adjustments\n' +
+        '- **Taxes** – Tax rate management per store\n' +
+        '- **Shifts** – Open/Close cash register shifts\n' +
+        '- **Stores** – Multi-store listing and switching\n',
+      )
+      .setVersion('2.0')
       .addBearerAuth()
       .build();
     const document = SwaggerModule.createDocument(app, swaggerConfig);
