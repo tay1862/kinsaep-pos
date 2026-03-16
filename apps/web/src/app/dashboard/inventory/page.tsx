@@ -1,10 +1,10 @@
 'use client';
 
+import { Package, AlertTriangle, Search, ArrowUpDown } from 'lucide-react';
 import { useEffect, useState, useCallback } from 'react';
 import { toast } from 'sonner';
-import { Package, AlertTriangle, Search, ArrowUpDown } from 'lucide-react';
 
-import { api } from '@/lib/api';
+import { api, unwrapData } from '@/lib/api';
 import { formatLAK } from '@/lib/utils';
 
 interface InventoryItem {
@@ -37,8 +37,8 @@ export default function InventoryPage() {
         api.get('/inventory'),
         api.get('/inventory/summary'),
       ]);
-      setItems(invRes.data || []);
-      setSummary(sumRes.data);
+      setItems(unwrapData<InventoryItem[]>(invRes));
+      setSummary(unwrapData<Summary>(sumRes));
     } catch {
       toast.error('ບໍ່ສາມາດໂຫຼດຂໍ້ມູນສະຕ໋ອກໄດ້');
     } finally {
@@ -162,8 +162,8 @@ export default function InventoryPage() {
           <p>ບໍ່ພົບຂໍ້ມູນສະຕ໋ອກ</p>
         </div>
       ) : (
-        <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
-          <table className="w-full text-sm">
+        <div className="rounded-xl border bg-card shadow-sm overflow-x-auto">
+          <table className="min-w-[720px] w-full text-sm">
             <thead className="border-b bg-muted/50">
               <tr>
                 <th className="px-4 py-3 text-left font-medium">ສິນຄ້າ</th>

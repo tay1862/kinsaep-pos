@@ -1,5 +1,5 @@
-import { IsString, IsOptional, IsEmail } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsString, IsOptional, IsEmail } from 'class-validator';
 
 export class CreateCustomerDto {
   @ApiProperty({ example: 'ສົມສະໜຸກ' })

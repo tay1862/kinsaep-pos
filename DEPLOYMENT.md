@@ -1,31 +1,46 @@
 # KINSAEP POS - Production Deployment Guide
 
----
+## Recommended Topology
 
-## 🐳 Docker Deployment (Recommended — Easiest!)
+Production target for this repo is:
+- Single VPS
+- Docker Compose
+- Nginx reverse proxy
+- HTTPS in front of `app.*` and `api.*`
+- Android APK pointing to the production API
+- iOS using the web PWA
 
-Deploy the entire stack with **one command**:
+## Docker Deployment (Single VPS)
+
+Deploy the full stack with the repo root `docker-compose.yml`.
 
 ```bash
 # 1. Clone the repo
-git clone https://github.com/tay1862/kinsaep-pos.git
-cd kinsaep-pos
+git clone https://github.com/tay1862/kinsaeo-pos.git
+cd kinsaeo-pos
 
-# 2. Copy and edit environment variables
-cp .env.docker .env
-nano .env   # Change JWT_SECRET, DB_PASSWORD, etc.
+# 2. Prepare production environment
+cp .env.production.example .env
+nano .env
 
-# 3. Start everything
+# 3. Build and start containers
 docker compose up -d --build
 
-# 4. Seed the database (first time only)
+# 4. Seed the database (first deploy only)
 docker compose exec api npx prisma db seed
 ```
 
-**That's it!** The system is now running:
-- **API**: http://localhost:3007/v1
-- **Web**: http://localhost:3000
-- **Login**: `aphiluck` / `Te1862005`
+Required before step 3:
+- Set real values for `DB_PASSWORD`
+- Set strong values for `JWT_SECRET` and `JWT_REFRESH_SECRET`
+- Set real public values for `CORS_ORIGINS` and `NEXT_PUBLIC_API_URL`
+- Set `SEED_PASSWORD` and `SUPERADMIN_PASSWORD` before the first seed
+
+After the stack is up:
+- API: `http://<server-ip>:3007/v1`
+- Web: `http://<server-ip>:3000`
+- Seed owner login: `SEED_USERNAME / SEED_PASSWORD`
+- Seed superadmin login: `SUPERADMIN_PHONE / SUPERADMIN_PASSWORD`
 
 ### Docker Commands
 ```bash
@@ -47,36 +62,25 @@ docker compose exec api npx prisma migrate deploy
 
 ---
 
-## 📋 Pre-Deployment Checklist
+## Pre-Deployment Checklist
 
 ### 1. Environment Variables
 
-#### Backend (.env)
+#### Production `.env`
 ```bash
-# Database
-DATABASE_URL="postgresql://user:password@host:5432/kinsaep_prod"
-
-# JWT
-JWT_SECRET="your-super-secret-jwt-key-min-32-chars"
-JWT_REFRESH_SECRET="your-super-secret-refresh-key-min-32-chars"
-JWT_EXPIRES_IN="15m"
-JWT_REFRESH_EXPIRES_IN="7d"
-
-# Server
-PORT=3007
-NODE_ENV=production
-CORS_ORIGINS="https://yourdomain.com"
+DB_USER=kinsaep
+DB_PASSWORD=replace-with-random-password
+DB_NAME=kinsaep_prod
+JWT_SECRET=replace-with-random-64-char-secret
+JWT_REFRESH_SECRET=replace-with-another-random-64-char-secret
+CORS_ORIGINS=https://app.example.com
+NEXT_PUBLIC_API_URL=https://api.example.com/v1
+EXPO_PUBLIC_API_URL=https://api.example.com/v1
+SEED_PASSWORD=replace-owner-password
+SUPERADMIN_PASSWORD=replace-superadmin-password
 ```
 
-#### Web (.env.local)
-```bash
-NEXT_PUBLIC_API_URL=https://api.yourdomain.com/v1
-```
-
-#### Mobile (.env)
-```bash
-EXPO_PUBLIC_API_URL=https://api.yourdomain.com/v1
-```
+Use [`.env.production.example`](/Users/aphilack/Documents/KINSAEP_POS/.env.production.example) as the starting template.
 
 ---
 
@@ -139,25 +143,29 @@ npx prisma db seed  # Creates superadmin account
 
 ### Option 3: VPS (Ubuntu)
 ```bash
-# Install Node.js 20
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt-get install -y nodejs
+# Install Docker + Compose plugin
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl gnupg
+sudo install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+echo \
+  "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu \
+  $(. /etc/os-release && echo \"$VERSION_CODENAME\") stable" | \
+  sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 
-# Install PM2
-sudo npm install -g pm2
+# Clone and configure
+git clone https://github.com/tay1862/kinsaeo-pos.git
+cd kinsaeo-pos
+cp .env.production.example .env
+nano .env
 
-# Clone and setup
-git clone <your-repo>
-cd KINSAEP_POS/server
-npm install
-npx prisma generate
-npx prisma migrate deploy
-npm run build
+# Start production stack
+docker compose up -d --build
 
-# Start with PM2
-PORT=3007 pm2 start dist/main.js --name kinsaep-api
-pm2 save
-pm2 startup
+# First deploy only
+docker compose exec api npx prisma db seed
 ```
 
 ### Setup Nginx Reverse Proxy
@@ -175,6 +183,20 @@ server {
         proxy_cache_bypass $http_upgrade;
     }
 }
+```
+
+พร้อมใช้ไฟล์ template ได้ที่ `ops/nginx/kinsaep.conf` (มี `api.kinsaep.com` + `app.kinsaep.com` แยก virtual host แล้ว)
+
+### Setup SSL (Let's Encrypt)
+```bash
+sudo apt-get update
+sudo apt-get install -y certbot python3-certbot-nginx
+
+# ออก certificate ให้ทั้ง api/app domain
+sudo certbot --nginx -d api.kinsaep.com -d app.kinsaep.com
+
+# ตรวจ auto-renew
+sudo certbot renew --dry-run
 ```
 
 ---
@@ -203,19 +225,45 @@ server {
 
 ## 📱 Mobile Deployment
 
-### iOS (App Store)
+### iOS (Default = PWA)
+> Current release line uses **iOS PWA as default**. Native iOS build is parked until Apple Developer Team is available.
+
+```bash
+# Web deploy must include PWA assets/routes:
+# - /manifest.webmanifest
+# - /sw.js
+# - /offline
+# - /icons/*
+```
+
+iOS rollout flow:
+1. Open `https://app.kinsaep.com` in Safari
+2. Tap Share → **Add to Home Screen**
+3. Launch app from Home Screen (standalone)
+4. Login and run UAT flow (POS, Orders, Shifts, Admin, Registration)
+
+Receipt strategy on iOS PWA:
+- AirPrint via browser print
+- Share/Save PDF fallback in app
+
+### iOS Native Build & Distribution (Parked)
 ```bash
 cd apps/mobile
 
 # 1. Configure app.json
 # Update name, slug, bundleIdentifier, version
 
-# 2. Build for iOS
-eas build --platform ios --profile production
+# 2. Build for iOS (App Store/TestFlight)
+npm run build:ios
 
 # 3. Submit to App Store
 eas submit --platform ios
 ```
+
+วิธีแจก iOS ที่รองรับ:
+- TestFlight (แนะนำสำหรับ UAT ลูกค้า)
+- App Store public release
+- Ad Hoc/Internal (จำกัด UDID อุปกรณ์)
 
 ### Android (Play Store)
 ```bash
@@ -224,11 +272,20 @@ cd apps/mobile
 # 1. Configure app.json
 # Update name, slug, package, versionCode
 
-# 2. Build for Android
-eas build --platform android --profile production
+# 2. Build for Android APK (ติดตั้งตรง)
+npm run build:apk
+
+# หรือ Build Android App Bundle (ขึ้น Play Store)
+npm run build:android
 
 # 3. Submit to Play Store
 eas submit --platform android
+```
+
+Android release artifact + checksum:
+```bash
+# From repo root
+scripts/release-android-apk.sh <apk_url>
 ```
 
 ### Over-the-Air Updates (OTA)
@@ -300,6 +357,21 @@ pm2 monit
 - Set up automated backups (daily)
 - Monitor connection pool
 - Track slow queries
+
+### Automated Backup + Restore
+```bash
+# Create backup manually
+DATABASE_URL=postgresql://user:pass@localhost:5432/kinsaep_prod ./scripts/backup-db.sh
+
+# Restore manually (ระวัง: overwrite ข้อมูลปลายทาง)
+DATABASE_URL=postgresql://user:pass@localhost:5432/kinsaep_prod ./scripts/restore-db.sh ./backups/kinsaep_YYYYMMDD_HHMMSS.dump
+```
+
+ตัวอย่าง cron มีให้ที่ `scripts/backup-db.cron.example`:
+```bash
+sudo crontab -e
+# วางบรรทัดจากไฟล์ example แล้วแก้ path/domain ให้ตรงเครื่องจริง
+```
 
 ### Uptime Monitoring
 - Use https://uptimerobot.com (free)

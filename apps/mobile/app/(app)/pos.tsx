@@ -1,3 +1,14 @@
+import {
+  Package,
+  X,
+  Search,
+  Banknote,
+  QrCode,
+  CreditCard,
+  Percent,
+  CheckCircle,
+  ArrowLeft,
+} from 'lucide-react-native';
 import { useState, useEffect, useCallback } from 'react';
 import {
   View,
@@ -12,19 +23,8 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import {
-  Package,
-  X,
-  Search,
-  Banknote,
-  QrCode,
-  CreditCard,
-  Percent,
-  CheckCircle,
-  ArrowLeft,
-} from 'lucide-react-native';
 
-import { api } from '../../src/lib/api';
+import { api, unwrapData } from '../../src/lib/api';
 
 interface Product {
   id: string;
@@ -40,6 +40,20 @@ interface CartItem {
   quantity: number;
 }
 
+interface ActiveShiftSummary {
+  id: string;
+  openingAmount: number;
+  completedSalesTotal?: number;
+  completedOrders?: number;
+}
+
+interface PosCustomer {
+  id: string;
+  name: string;
+  phone?: string;
+  email?: string;
+}
+
 type PaymentMethod = 'cash' | 'qr' | 'card';
 
 const QUICK_AMOUNTS = [5000, 10000, 20000, 50000, 100000];
@@ -49,6 +63,13 @@ export default function POSScreen() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+
+  const [activeShift, setActiveShift] = useState<ActiveShiftSummary | null>(null);
+
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [selectedCustomer, setSelectedCustomer] = useState<PosCustomer | null>(null);
+  const [customerResults, setCustomerResults] = useState<PosCustomer[]>([]);
+  const [customerLookupLoading, setCustomerLookupLoading] = useState(false);
 
   // Checkout modal state
   const [showCheckout, setShowCheckout] = useState(false);
@@ -63,17 +84,66 @@ export default function POSScreen() {
   const fetchProducts = useCallback(async () => {
     try {
       const res = await api.get('/products', { params: { limit: 100 } });
-      setProducts(res.data.data?.items || res.data.data || []);
+      const payload = unwrapData<Product[] | { items?: Product[] }>(res);
+      setProducts(Array.isArray(payload) ? payload : payload.items || []);
     } catch {
       setProducts([]);
-    } finally {
-      setLoading(false);
+    }
+  }, []);
+
+  const fetchActiveShift = useCallback(async () => {
+    try {
+      const res = await api.get('/shifts/active');
+      setActiveShift(unwrapData<ActiveShiftSummary | null>(res));
+    } catch {
+      setActiveShift(null);
     }
   }, []);
 
   useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
+    const load = async () => {
+      setLoading(true);
+      await Promise.all([fetchProducts(), fetchActiveShift()]);
+      setLoading(false);
+    };
+    load();
+  }, [fetchProducts, fetchActiveShift]);
+
+  useEffect(() => {
+    const keyword = customerSearch.trim();
+    if (!keyword || selectedCustomer?.id) {
+      setCustomerResults([]);
+      setCustomerLookupLoading(false);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setCustomerLookupLoading(true);
+      try {
+        const res = await api.get('/customers', { params: { search: keyword, limit: 6 } });
+        const payload = unwrapData<PosCustomer[] | { items?: PosCustomer[] }>(res);
+        setCustomerResults(Array.isArray(payload) ? payload : payload.items || []);
+      } catch {
+        setCustomerResults([]);
+      } finally {
+        setCustomerLookupLoading(false);
+      }
+    }, 280);
+
+    return () => clearTimeout(timer);
+  }, [customerSearch, selectedCustomer?.id]);
+
+  const selectCustomer = (customer: PosCustomer) => {
+    setSelectedCustomer(customer);
+    setCustomerSearch(customer.phone || customer.name);
+    setCustomerResults([]);
+  };
+
+  const clearCustomer = () => {
+    setSelectedCustomer(null);
+    setCustomerSearch('');
+    setCustomerResults([]);
+  };
 
   const addToCart = (product: Product) => {
     setCart((prev) => {
@@ -118,7 +188,47 @@ export default function POSScreen() {
 
   const receivedAmount = parseFloat(receivedText) || 0;
 
+  const resolveCustomerForCheckout = async (): Promise<string | null> => {
+    if (selectedCustomer) return selectedCustomer.id;
+
+    const keyword = customerSearch.trim();
+    if (!keyword) return null;
+
+    // Try direct customer ID lookup first
+    if (/^[0-9a-fA-F-]{36}$/.test(keyword)) {
+      try {
+        const byId = await api.get(`/customers/${keyword}`);
+        const customer = unwrapData<PosCustomer>(byId);
+        selectCustomer(customer);
+        return customer.id;
+      } catch {
+        return null;
+      }
+    }
+
+    // Fallback to exact phone/name match from search endpoint
+    try {
+      const res = await api.get('/customers', { params: { search: keyword, limit: 10 } });
+      const payload = unwrapData<PosCustomer[] | { items?: PosCustomer[] }>(res);
+      const items = Array.isArray(payload) ? payload : payload.items || [];
+      const exact = items.find((customer) => customer.phone === keyword || customer.name === keyword);
+      if (exact) {
+        selectCustomer(exact);
+        return exact.id;
+      }
+    } catch {
+      return null;
+    }
+
+    return null;
+  };
+
   const openCheckout = () => {
+    if (!activeShift?.id) {
+      Alert.alert('ຍັງບໍ່ເປີດກະ', 'ກະລຸນາໄປເປີດກະໃນໜ້າ Shifts ກ່ອນ');
+      return;
+    }
+
     setPaymentMethod('cash');
     setReceivedText('');
     setDiscountText('');
@@ -129,6 +239,11 @@ export default function POSScreen() {
   };
 
   const handleConfirmPayment = async () => {
+    if (!activeShift?.id) {
+      Alert.alert('ຍັງບໍ່ເປີດກະ', 'ກະລຸນາເປີດກະກ່ອນຮັບເງິນ');
+      return;
+    }
+
     if (paymentMethod === 'cash' && receivedAmount < total) {
       Alert.alert('ເງິນບໍ່ພໍ', 'ກະລຸນາໃສ່ຈຳນວນເງິນທີ່ໄດ້ຮັບໃຫ້ຖືກຕ້ອງ');
       return;
@@ -136,7 +251,10 @@ export default function POSScreen() {
 
     setCheckingOut(true);
     try {
+      const customerId = await resolveCustomerForCheckout();
+
       const orderData: Record<string, unknown> = {
+        shiftId: activeShift.id,
         items: cart.map((item) => ({
           productId: item.product.id,
           quantity: item.quantity,
@@ -156,13 +274,21 @@ export default function POSScreen() {
         orderData.discountValue = discountValue;
       }
 
+      if (customerId) {
+        orderData.customerId = customerId;
+      }
+
       await api.post('/orders', orderData);
 
       const change = paymentMethod === 'cash' ? receivedAmount - total : 0;
       setChangeAmount(change);
       setOrderComplete(true);
-    } catch {
-      Alert.alert('ຜິດພາດ', 'ບໍ່ສາມາດສ້າງອໍເດີໄດ້');
+      fetchActiveShift();
+    } catch (err: unknown) {
+      const message =
+        (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ||
+        'ບໍ່ສາມາດສ້າງອໍເດີໄດ້';
+      Alert.alert('ຜິດພາດ', message);
     } finally {
       setCheckingOut(false);
     }
@@ -172,6 +298,7 @@ export default function POSScreen() {
     setShowCheckout(false);
     setCart([]);
     setOrderComplete(false);
+    clearCustomer();
   };
 
   const filtered = products.filter(
@@ -191,9 +318,25 @@ export default function POSScreen() {
 
   return (
     <View className="flex-1 bg-gray-50">
-      {/* Search */}
-      <View className="bg-white px-4 py-3 border-b border-gray-200">
-        <View className="flex-row items-center bg-gray-100 rounded-lg px-3">
+      {/* Shift status */}
+      {activeShift ? (
+        <View className="border-b border-green-200 bg-green-50 px-4 py-2.5">
+          <Text className="text-xs font-semibold text-green-700">ກະເປີດຢູ່</Text>
+          <Text className="mt-0.5 text-xs text-green-700">
+            ເງິນເປີດ: ₭{Number(activeShift.openingAmount || 0).toLocaleString()} | ຍອດຂາຍ: ₭
+            {Number(activeShift.completedSalesTotal || 0).toLocaleString()}
+          </Text>
+        </View>
+      ) : (
+        <View className="border-b border-red-200 bg-red-50 px-4 py-2.5">
+          <Text className="text-xs font-semibold text-red-700">ຍັງບໍ່ເປີດກະ</Text>
+          <Text className="mt-0.5 text-xs text-red-700">ກະລຸນາໄປເປີດກະໃນໜ້າ Shifts ກ່ອນຂາຍ</Text>
+        </View>
+      )}
+
+      {/* Search + Customer */}
+      <View className="border-b border-gray-200 bg-white px-4 py-3">
+        <View className="flex-row items-center rounded-lg bg-gray-100 px-3">
           <Search size={16} color="#9CA3AF" />
           <TextInput
             value={search}
@@ -206,6 +349,56 @@ export default function POSScreen() {
               <X size={16} color="#9CA3AF" />
             </TouchableOpacity>
           )}
+        </View>
+
+        <View className="mt-2.5 rounded-lg border border-gray-200 bg-white px-3 py-2.5">
+          <Text className="mb-1 text-xs text-gray-500">ລູກຄ້າ (ເບີໂທ ຫຼື customer ID)</Text>
+          <View className="flex-row items-center gap-2">
+            <TextInput
+              value={customerSearch}
+              onChangeText={(value) => {
+                setCustomerSearch(value);
+                if (selectedCustomer && value !== (selectedCustomer.phone || selectedCustomer.name)) {
+                  setSelectedCustomer(null);
+                }
+              }}
+              placeholder="ບໍ່ໃສ່ = walk-in"
+              className="flex-1 rounded-md bg-gray-100 px-3 py-2 text-sm"
+              autoCapitalize="none"
+            />
+            {selectedCustomer ? (
+              <TouchableOpacity onPress={clearCustomer} className="rounded-md bg-gray-200 px-3 py-2">
+                <Text className="text-xs font-medium text-gray-700">Clear</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+
+          {selectedCustomer ? (
+            <Text className="mt-1.5 text-xs text-green-700">
+              ເລືອກ: {selectedCustomer.name}{selectedCustomer.phone ? ` (${selectedCustomer.phone})` : ''}
+            </Text>
+          ) : null}
+
+          {!selectedCustomer && customerSearch.trim().length > 0 ? (
+            <View className="mt-2 rounded-md border border-gray-100 bg-gray-50 p-2">
+              {customerLookupLoading ? (
+                <Text className="text-xs text-gray-500">ກຳລັງຄົ້ນຫາ...</Text>
+              ) : customerResults.length === 0 ? (
+                <Text className="text-xs text-gray-500">ບໍ່ພົບລູກຄ້າ (ລະບົບຈະບັນທຶກເປັນ walk-in)</Text>
+              ) : (
+                customerResults.map((customer) => (
+                  <TouchableOpacity
+                    key={customer.id}
+                    className="mb-1 rounded-md bg-white px-2 py-2"
+                    onPress={() => selectCustomer(customer)}
+                  >
+                    <Text className="text-sm font-medium text-gray-800">{customer.name}</Text>
+                    <Text className="text-xs text-gray-500">{customer.phone || customer.id}</Text>
+                  </TouchableOpacity>
+                ))
+              )}
+            </View>
+          ) : null}
         </View>
       </View>
 
@@ -220,20 +413,18 @@ export default function POSScreen() {
         renderItem={({ item }) => (
           <TouchableOpacity
             onPress={() => addToCart(item)}
-            className="flex-1 bg-white rounded-xl p-4 shadow-sm border border-gray-100"
+            className="flex-1 rounded-xl border border-gray-100 bg-white p-4 shadow-sm"
             activeOpacity={0.7}
           >
-            <View className="bg-orange-50 rounded-lg h-16 items-center justify-center mb-2">
+            <View className="mb-2 h-16 items-center justify-center rounded-lg bg-orange-50">
               <Package size={24} color="#EA580C" />
             </View>
-            <Text className="font-semibold text-gray-900 text-sm" numberOfLines={1}>
+            <Text className="text-sm font-semibold text-gray-900" numberOfLines={1}>
               {item.nameLo || item.name}
             </Text>
-            <Text className="text-orange-600 font-bold mt-1">
-              ₭{item.price.toLocaleString()}
-            </Text>
+            <Text className="mt-1 font-bold text-orange-600">₭{item.price.toLocaleString()}</Text>
             {item.category && (
-              <Text className="text-xs text-gray-400 mt-0.5">{item.category.name}</Text>
+              <Text className="mt-0.5 text-xs text-gray-400">{item.category.name}</Text>
             )}
           </TouchableOpacity>
         )}
@@ -247,7 +438,7 @@ export default function POSScreen() {
 
       {/* Cart Summary Bar */}
       {cart.length > 0 && (
-        <View className="bg-white border-t border-gray-200 px-4 pt-3 pb-6">
+        <View className="border-t border-gray-200 bg-white px-4 pb-6 pt-3">
           <ScrollView style={{ maxHeight: 140 }}>
             {cart.map((item) => (
               <View key={item.product.id} className="flex-row items-center justify-between py-1.5">
@@ -259,14 +450,14 @@ export default function POSScreen() {
                 <View className="flex-row items-center gap-2">
                   <TouchableOpacity
                     onPress={() => updateQuantity(item.product.id, -1)}
-                    className="bg-gray-200 w-7 h-7 rounded-full items-center justify-center"
+                    className="h-7 w-7 items-center justify-center rounded-full bg-gray-200"
                   >
                     <Text className="font-bold">−</Text>
                   </TouchableOpacity>
                   <Text className="w-6 text-center font-semibold">{item.quantity}</Text>
                   <TouchableOpacity
                     onPress={() => updateQuantity(item.product.id, 1)}
-                    className="bg-orange-100 w-7 h-7 rounded-full items-center justify-center"
+                    className="h-7 w-7 items-center justify-center rounded-full bg-orange-100"
                   >
                     <Text className="font-bold text-orange-600">+</Text>
                   </TouchableOpacity>
@@ -281,17 +472,18 @@ export default function POSScreen() {
             ))}
           </ScrollView>
 
-          <View className="flex-row items-center justify-between mt-3 pt-3 border-t border-gray-200">
+          <View className="mt-3 flex-row items-center justify-between border-t border-gray-200 pt-3">
             <View>
               <Text className="text-xs text-gray-500">{cart.length} ລາຍການ</Text>
               <Text className="text-xl font-bold text-green-600">₭{subtotal.toLocaleString()}</Text>
             </View>
             <TouchableOpacity
               onPress={openCheckout}
-              className="bg-orange-600 rounded-xl px-8 py-3"
+              disabled={!activeShift}
+              className={`rounded-xl px-8 py-3 ${activeShift ? 'bg-orange-600' : 'bg-gray-300'}`}
               activeOpacity={0.8}
             >
-              <Text className="text-white font-bold text-base">ຊຳລະເງິນ</Text>
+              <Text className="text-base font-bold text-white">ຊຳລະເງິນ</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -305,25 +497,25 @@ export default function POSScreen() {
         >
           {orderComplete ? (
             /* Success Screen */
-            <View className="flex-1 bg-green-50 items-center justify-center px-6">
+            <View className="flex-1 items-center justify-center bg-green-50 px-6">
               <CheckCircle size={64} color="#16A34A" />
-              <Text className="text-2xl font-bold text-green-700 mt-4">ສຳເລັດແລ້ວ!</Text>
-              <Text className="text-gray-500 mt-2 text-center">ອໍເດີຖືກບັນທຶກສຳເລັດ</Text>
+              <Text className="mt-4 text-2xl font-bold text-green-700">ສຳເລັດແລ້ວ!</Text>
+              <Text className="mt-2 text-center text-gray-500">ອໍເດີຖືກບັນທຶກສຳເລັດ</Text>
 
-              <View className="bg-white rounded-2xl p-6 mt-6 w-full shadow-sm">
-                <View className="flex-row justify-between mb-2">
+              <View className="mt-6 w-full rounded-2xl bg-white p-6 shadow-sm">
+                <View className="mb-2 flex-row justify-between">
                   <Text className="text-gray-500">ຍອດລວມ</Text>
                   <Text className="font-bold">₭{total.toLocaleString()}</Text>
                 </View>
                 {paymentMethod === 'cash' && (
                   <>
-                    <View className="flex-row justify-between mb-2">
+                    <View className="mb-2 flex-row justify-between">
                       <Text className="text-gray-500">ຮັບມາ</Text>
                       <Text className="font-medium">₭{receivedAmount.toLocaleString()}</Text>
                     </View>
-                    <View className="flex-row justify-between pt-2 border-t border-gray-100">
+                    <View className="flex-row justify-between border-t border-gray-100 pt-2">
                       <Text className="text-gray-500">ເງິນທອນ</Text>
-                      <Text className="font-bold text-green-600 text-lg">
+                      <Text className="text-lg font-bold text-green-600">
                         ₭{changeAmount.toLocaleString()}
                       </Text>
                     </View>
@@ -333,17 +525,17 @@ export default function POSScreen() {
 
               <TouchableOpacity
                 onPress={handleDone}
-                className="bg-green-600 rounded-xl py-4 px-12 mt-8"
+                className="mt-8 rounded-xl bg-green-600 px-12 py-4"
                 activeOpacity={0.8}
               >
-                <Text className="text-white font-bold text-base">ອໍເດີໃໝ່</Text>
+                <Text className="text-base font-bold text-white">ອໍເດີໃໝ່</Text>
               </TouchableOpacity>
             </View>
           ) : (
             /* Payment Screen */
             <ScrollView className="flex-1 bg-gray-50">
               {/* Header */}
-              <View className="bg-white px-4 py-4 border-b border-gray-200 flex-row items-center">
+              <View className="flex-row items-center border-b border-gray-200 bg-white px-4 py-4">
                 <TouchableOpacity onPress={() => setShowCheckout(false)} className="mr-3">
                   <ArrowLeft size={24} color="#374151" />
                 </TouchableOpacity>
@@ -351,8 +543,8 @@ export default function POSScreen() {
               </View>
 
               {/* Order Summary */}
-              <View className="bg-white mx-4 mt-4 rounded-xl p-4 shadow-sm">
-                <Text className="font-semibold text-gray-700 mb-2">ສະຫຼຸບອໍເດີ</Text>
+              <View className="mx-4 mt-4 rounded-xl bg-white p-4 shadow-sm">
+                <Text className="mb-2 font-semibold text-gray-700">ສະຫຼຸບອໍເດີ</Text>
                 {cart.map((item) => (
                   <View key={item.product.id} className="flex-row justify-between py-1">
                     <Text className="text-sm text-gray-600">
@@ -363,38 +555,38 @@ export default function POSScreen() {
                     </Text>
                   </View>
                 ))}
-                <View className="border-t border-gray-100 mt-2 pt-2 flex-row justify-between">
+                <View className="mt-2 flex-row justify-between border-t border-gray-100 pt-2">
                   <Text className="text-gray-500">ລວມ</Text>
                   <Text className="font-bold">₭{subtotal.toLocaleString()}</Text>
                 </View>
               </View>
 
               {/* Discount */}
-              <View className="bg-white mx-4 mt-3 rounded-xl p-4 shadow-sm">
-                <Text className="font-semibold text-gray-700 mb-2">ສ່ວນຫຼຸດ</Text>
-                <View className="flex-row gap-2 mb-2">
+              <View className="mx-4 mt-3 rounded-xl bg-white p-4 shadow-sm">
+                <Text className="mb-2 font-semibold text-gray-700">ສ່ວນຫຼຸດ</Text>
+                <View className="mb-2 flex-row gap-2">
                   <TouchableOpacity
                     onPress={() => setDiscountType('fixed')}
-                    className={`flex-1 py-2 rounded-lg items-center border ${
+                    className={`flex-1 items-center rounded-lg border py-2 ${
                       discountType === 'fixed'
-                        ? 'bg-orange-50 border-orange-300'
+                        ? 'border-orange-300 bg-orange-50'
                         : 'border-gray-200'
                     }`}
                   >
-                    <Text className={discountType === 'fixed' ? 'text-orange-600 font-semibold' : 'text-gray-500'}>
+                    <Text className={discountType === 'fixed' ? 'font-semibold text-orange-600' : 'text-gray-500'}>
                       ₭ ຈຳນວນ
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => setDiscountType('percentage')}
-                    className={`flex-1 py-2 rounded-lg items-center flex-row justify-center gap-1 border ${
+                    className={`flex-1 flex-row items-center justify-center gap-1 rounded-lg border py-2 ${
                       discountType === 'percentage'
-                        ? 'bg-orange-50 border-orange-300'
+                        ? 'border-orange-300 bg-orange-50'
                         : 'border-gray-200'
                     }`}
                   >
                     <Percent size={14} color={discountType === 'percentage' ? '#EA580C' : '#6B7280'} />
-                    <Text className={discountType === 'percentage' ? 'text-orange-600 font-semibold' : 'text-gray-500'}>
+                    <Text className={discountType === 'percentage' ? 'font-semibold text-orange-600' : 'text-gray-500'}>
                       ເປີເຊັນ
                     </Text>
                   </TouchableOpacity>
@@ -404,24 +596,24 @@ export default function POSScreen() {
                   onChangeText={setDiscountText}
                   placeholder={discountType === 'fixed' ? 'ໃສ່ຈຳນວນເງິນ' : 'ໃສ່ % (ເຊັ່ນ 10)'}
                   keyboardType="numeric"
-                  className="bg-gray-100 rounded-lg px-4 py-2.5 text-sm"
+                  className="rounded-lg bg-gray-100 px-4 py-2.5 text-sm"
                 />
                 {discountAmount > 0 && (
-                  <Text className="text-red-500 text-sm mt-1">
+                  <Text className="mt-1 text-sm text-red-500">
                     -₭{discountAmount.toLocaleString()}
                   </Text>
                 )}
               </View>
 
               {/* Total */}
-              <View className="bg-orange-600 mx-4 mt-3 rounded-xl p-4">
-                <Text className="text-orange-100 text-sm">ຍອດຕ້ອງຊຳລະ</Text>
-                <Text className="text-white text-3xl font-bold mt-1">₭{total.toLocaleString()}</Text>
+              <View className="mx-4 mt-3 rounded-xl bg-orange-600 p-4">
+                <Text className="text-sm text-orange-100">ຍອດຕ້ອງຊຳລະ</Text>
+                <Text className="mt-1 text-3xl font-bold text-white">₭{total.toLocaleString()}</Text>
               </View>
 
               {/* Payment Method */}
-              <View className="bg-white mx-4 mt-3 rounded-xl p-4 shadow-sm">
-                <Text className="font-semibold text-gray-700 mb-3">ວິທີຊຳລະ</Text>
+              <View className="mx-4 mt-3 rounded-xl bg-white p-4 shadow-sm">
+                <Text className="mb-3 font-semibold text-gray-700">ວິທີຊຳລະ</Text>
                 <View className="flex-row gap-2">
                   {([
                     { key: 'cash' as PaymentMethod, label: 'ເງິນສົດ', Icon: Banknote },
@@ -431,9 +623,9 @@ export default function POSScreen() {
                     <TouchableOpacity
                       key={key}
                       onPress={() => setPaymentMethod(key)}
-                      className={`flex-1 py-3 rounded-xl items-center border ${
+                      className={`flex-1 items-center rounded-xl border py-3 ${
                         paymentMethod === key
-                          ? 'bg-orange-50 border-orange-400'
+                          ? 'border-orange-400 bg-orange-50'
                           : 'border-gray-200'
                       }`}
                     >
@@ -442,9 +634,9 @@ export default function POSScreen() {
                         color={paymentMethod === key ? '#EA580C' : '#6B7280'}
                       />
                       <Text
-                        className={`text-xs mt-1 ${
+                        className={`mt-1 text-xs ${
                           paymentMethod === key
-                            ? 'text-orange-600 font-semibold'
+                            ? 'font-semibold text-orange-600'
                             : 'text-gray-500'
                         }`}
                       >
@@ -457,22 +649,22 @@ export default function POSScreen() {
 
               {/* Cash Received (only for cash) */}
               {paymentMethod === 'cash' && (
-                <View className="bg-white mx-4 mt-3 rounded-xl p-4 shadow-sm">
-                  <Text className="font-semibold text-gray-700 mb-2">ເງິນທີ່ໄດ້ຮັບ</Text>
+                <View className="mx-4 mt-3 rounded-xl bg-white p-4 shadow-sm">
+                  <Text className="mb-2 font-semibold text-gray-700">ເງິນທີ່ໄດ້ຮັບ</Text>
                   <TextInput
                     value={receivedText}
                     onChangeText={setReceivedText}
                     placeholder="ໃສ່ຈຳນວນເງິນ..."
                     keyboardType="numeric"
-                    className="bg-gray-100 rounded-lg px-4 py-3 text-lg font-bold text-center"
+                    className="rounded-lg bg-gray-100 px-4 py-3 text-center text-lg font-bold"
                   />
                   {/* Quick amounts */}
-                  <View className="flex-row flex-wrap gap-2 mt-3">
+                  <View className="mt-3 flex-row flex-wrap gap-2">
                     {QUICK_AMOUNTS.map((amt) => (
                       <TouchableOpacity
                         key={amt}
                         onPress={() => setReceivedText(String(amt))}
-                        className="bg-gray-100 rounded-lg px-3 py-2"
+                        className="rounded-lg bg-gray-100 px-3 py-2"
                       >
                         <Text className="text-sm font-medium text-gray-700">
                           ₭{amt.toLocaleString()}
@@ -481,16 +673,16 @@ export default function POSScreen() {
                     ))}
                     <TouchableOpacity
                       onPress={() => setReceivedText(String(total))}
-                      className="bg-orange-100 rounded-lg px-3 py-2"
+                      className="rounded-lg bg-orange-100 px-3 py-2"
                     >
                       <Text className="text-sm font-medium text-orange-700">ພໍດີ</Text>
                     </TouchableOpacity>
                   </View>
 
                   {receivedAmount >= total && receivedAmount > 0 && (
-                    <View className="bg-green-50 rounded-lg p-3 mt-3 flex-row justify-between">
+                    <View className="mt-3 flex-row justify-between rounded-lg bg-green-50 p-3">
                       <Text className="text-green-700">ເງິນທອນ</Text>
-                      <Text className="text-green-700 font-bold text-lg">
+                      <Text className="text-lg font-bold text-green-700">
                         ₭{(receivedAmount - total).toLocaleString()}
                       </Text>
                     </View>
@@ -499,11 +691,11 @@ export default function POSScreen() {
               )}
 
               {/* Confirm Button */}
-              <View className="mx-4 mt-4 mb-8">
+              <View className="mx-4 mb-8 mt-4">
                 <TouchableOpacity
                   onPress={handleConfirmPayment}
                   disabled={checkingOut || (paymentMethod === 'cash' && receivedAmount < total)}
-                  className={`rounded-xl py-4 items-center ${
+                  className={`items-center rounded-xl py-4 ${
                     checkingOut || (paymentMethod === 'cash' && receivedAmount < total)
                       ? 'bg-gray-300'
                       : 'bg-green-600'
@@ -513,7 +705,7 @@ export default function POSScreen() {
                   {checkingOut ? (
                     <ActivityIndicator color="white" />
                   ) : (
-                    <Text className="text-white font-bold text-base">ຢືນຢັນການຊຳລະ</Text>
+                    <Text className="text-base font-bold text-white">ຢືນຢັນການຊຳລະ</Text>
                   )}
                 </TouchableOpacity>
               </View>

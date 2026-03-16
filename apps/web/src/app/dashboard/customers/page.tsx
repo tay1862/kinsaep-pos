@@ -1,11 +1,11 @@
 'use client';
 
+import { Plus, Users, Eye } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useState, useCallback } from 'react';
 import { toast } from 'sonner';
-import Link from 'next/link';
-import { Plus, Users, Eye } from 'lucide-react';
 
-import { api } from '@/lib/api';
+import { api, unwrapData } from '@/lib/api';
 
 interface Customer {
   id: string;
@@ -26,7 +26,8 @@ export default function CustomersPage() {
   const fetchCustomers = useCallback(async () => {
     try {
       const res = await api.get('/customers');
-      setCustomers(res.data.data?.items || res.data.data || []);
+      const payload = unwrapData<Customer[] | { items?: Customer[] }>(res);
+      setCustomers(Array.isArray(payload) ? payload : payload.items || []);
     } catch {
       // Endpoint may not exist yet
       setCustomers([]);
@@ -71,8 +72,8 @@ export default function CustomersPage() {
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-orange-500 border-t-transparent" />
         </div>
       ) : (
-        <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
-          <table className="w-full text-sm">
+        <div className="rounded-xl border bg-card shadow-sm overflow-x-auto">
+          <table className="min-w-[720px] w-full text-sm">
             <thead className="border-b bg-muted/50">
               <tr>
                 <th className="px-4 py-3 text-left font-medium">ຊື່ລູກຄ້າ</th>

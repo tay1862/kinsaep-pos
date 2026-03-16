@@ -11,11 +11,14 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 
-import { EmployeeService, CreateEmployeeDto, UpdateEmployeeDto } from './employee.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { PlanLimit, PlanLimitGuard } from '../../common/guards/plan-limit.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+
+import { CreateEmployeeDto, UpdateEmployeeDto } from './dto/employee.dto';
+import { EmployeeService } from './employee.service';
 
 @ApiTags('Employees')
 @ApiBearerAuth()
@@ -39,6 +42,8 @@ export class EmployeeController {
   }
 
   @Post()
+  @UseGuards(PlanLimitGuard)
+  @PlanLimit({ entity: 'employee' })
   create(
     @CurrentUser('storeId') storeId: string,
     @CurrentUser('tenantId') tenantId: string,

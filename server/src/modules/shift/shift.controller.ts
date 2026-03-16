@@ -12,9 +12,11 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 
-import { ShiftService, OpenShiftDto, CloseShiftDto } from './shift.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+
+import { OpenShiftDto, CloseShiftDto } from './dto/shift.dto';
+import { ShiftService } from './shift.service';
 
 @ApiTags('Shifts')
 @ApiBearerAuth()
@@ -26,7 +28,7 @@ export class ShiftController {
   @Get('active')
   getActiveShift(
     @CurrentUser('storeId') storeId: string,
-    @CurrentUser('userId') employeeId: string,
+    @CurrentUser('employeeId') employeeId: string,
   ) {
     return this.shiftService.getActiveShift(storeId, employeeId);
   }
@@ -35,7 +37,7 @@ export class ShiftController {
   @HttpCode(HttpStatus.CREATED)
   open(
     @CurrentUser('storeId') storeId: string,
-    @CurrentUser('userId') employeeId: string,
+    @CurrentUser('employeeId') employeeId: string,
     @Body() dto: OpenShiftDto,
   ) {
     return this.shiftService.open(storeId, employeeId, dto);
@@ -45,7 +47,7 @@ export class ShiftController {
   @HttpCode(HttpStatus.OK)
   close(
     @CurrentUser('storeId') storeId: string,
-    @CurrentUser('userId') employeeId: string,
+    @CurrentUser('employeeId') employeeId: string,
     @Body() dto: CloseShiftDto,
   ) {
     return this.shiftService.close(storeId, employeeId, dto);

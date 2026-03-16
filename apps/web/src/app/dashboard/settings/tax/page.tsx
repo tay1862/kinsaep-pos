@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
-import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, Percent, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { useEffect, useState, useCallback } from 'react';
+import { toast } from 'sonner';
 
-import { api } from '@/lib/api';
+import { api, unwrapData } from '@/lib/api';
 
 interface Tax {
   id: string;
@@ -27,7 +27,7 @@ export default function TaxSettingsPage() {
   const fetchTaxes = useCallback(async () => {
     try {
       const res = await api.get('/taxes');
-      setTaxes(res.data || []);
+      setTaxes(unwrapData<Tax[]>(res));
     } catch {
       toast.error('ບໍ່ສາມາດໂຫຼດຂໍ້ມູນພາສີໄດ້');
     } finally {
@@ -133,8 +133,8 @@ export default function TaxSettingsPage() {
           <p>ຍັງບໍ່ມີການຕັ້ງຄ່າພາສີ</p>
         </div>
       ) : (
-        <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
-          <table className="w-full text-sm">
+        <div className="rounded-xl border bg-card shadow-sm overflow-x-auto">
+          <table className="min-w-[720px] w-full text-sm">
             <thead className="border-b bg-muted/50">
               <tr>
                 <th className="px-4 py-3 text-left font-medium">ຊື່</th>

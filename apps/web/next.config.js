@@ -2,10 +2,11 @@
 const nextConfig = {
   output: 'standalone',
   transpilePackages: ['@kinsaep/shared-types'],
+  eslint: {
+    dirs: ['src'],
+  },
   images: {
-    remotePatterns: [
-      { protocol: 'https', hostname: '**' },
-    ],
+    remotePatterns: [],
   },
 };
 

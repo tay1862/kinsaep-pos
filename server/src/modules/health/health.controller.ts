@@ -18,12 +18,8 @@ export class HealthController {
     }
 
     return {
-      status: 'ok',
+      status: dbStatus === 'ok' ? 'ok' : 'degraded',
       timestamp: new Date().toISOString(),
-      version: '0.1.0',
-      services: {
-        database: dbStatus,
-      },
     };
   }
 }

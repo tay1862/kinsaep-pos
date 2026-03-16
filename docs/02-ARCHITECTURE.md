@@ -579,7 +579,7 @@ Index: products_<tenant_id>
 
 | Environment | Purpose | URL |
 |-------------|---------|-----|
-| **Local** | Development | localhost:3001 (API), Expo Go (mobile) |
+| **Local** | Development | localhost:3007 (API), Expo Go (mobile) |
 | **Staging** | Testing, QA | staging-api.kinsaep.com |
 | **Production** | Live users | api.kinsaep.com |
 

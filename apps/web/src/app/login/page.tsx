@@ -1,13 +1,12 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 
 import { useAuthStore } from '@/stores/auth.store';
 
 export default function LoginPage() {
-  const router = useRouter();
   const login = useAuthStore((s) => s.login);
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -18,9 +17,14 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(phone, password);
+      const currentUser = useAuthStore.getState().user;
       toast.success('ເຂົ້າສູ່ລະບົບສຳເລັດ');
       const params = new URLSearchParams(window.location.search);
-      const redirect = params.get('redirect') || '/dashboard';
+      let redirect = params.get('redirect') || (currentUser?.role === 'superadmin' ? '/admin' : '/dashboard');
+      // Prevent open redirect — only allow relative paths starting with /
+      if (!redirect.startsWith('/') || redirect.startsWith('//')) {
+        redirect = currentUser?.role === 'superadmin' ? '/admin' : '/dashboard';
+      }
       window.location.href = redirect;
     } catch {
       toast.error('ເບີໂທ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ');
@@ -66,6 +70,11 @@ export default function LoginPage() {
               placeholder="••••••••"
               required
             />
+            <div className="mt-2 text-right">
+              <Link href="/forgot-password" className="text-xs font-medium text-brand-600 hover:underline">
+                ລືມລະຫັດຜ່ານ?
+              </Link>
+            </div>
           </div>
 
           <button
@@ -76,6 +85,13 @@ export default function LoginPage() {
             {loading ? 'ກຳລັງເຂົ້າສູ່ລະບົບ...' : 'ເຂົ້າສູ່ລະບົບ'}
           </button>
         </form>
+
+        <p className="text-center text-sm text-gray-500">
+          ຍັງບໍ່ມີບັນຊີ?{' '}
+          <Link href="/register" className="text-brand-600 font-medium hover:underline">
+            ລົງທະບຽນ
+          </Link>
+        </p>
 
         <p className="text-center text-xs text-gray-400">
           KINSAEP POS &copy; {new Date().getFullYear()}

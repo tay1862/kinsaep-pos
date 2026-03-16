@@ -5,6 +5,8 @@ import {
   Receipt,
   Clock,
   Settings,
+  Package,
+  Users,
 } from 'lucide-react-native';
 
 export default function AppLayout() {
@@ -31,6 +33,20 @@ export default function AppLayout() {
         options={{
           title: 'ຂາຍສິນຄ້າ',
           tabBarIcon: ({ color, size }) => <ShoppingCart size={size} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="products"
+        options={{
+          title: 'ສິນຄ້າ',
+          tabBarIcon: ({ color, size }) => <Package size={size} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="customers"
+        options={{
+          title: 'ລູກຄ້າ',
+          tabBarIcon: ({ color, size }) => <Users size={size} color={color} />,
         }}
       />
       <Tabs.Screen

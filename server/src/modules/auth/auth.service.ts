@@ -1,17 +1,28 @@
+import * as crypto from 'crypto';
+
 import {
   Injectable,
   UnauthorizedException,
   ConflictException,
   BadRequestException,
 } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { v4 as uuidv4 } from 'uuid';
 
 import { PrismaService } from '../../prisma/prisma.service';
+import { ActivityLogService } from '../activity-log/activity-log.service';
+
+import { ForgotPasswordDto, LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
-import { LoginDto } from './dto/login.dto';
+
+interface TokenContext {
+  userId: string;
+  tenantId: string;
+  role: string;
+  storeId: string | null;
+}
 
 @Injectable()
 export class AuthService {
@@ -21,6 +32,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly config: ConfigService,
+    private readonly activityLog: ActivityLogService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -50,14 +62,14 @@ export class AuthService {
     const schemaName = `tenant_${uuidv4().replace(/-/g, '')}`;
 
     const result = await this.prisma.$transaction(async (tx) => {
-      // Create tenant
+      // Create tenant with pending approval for self-registration
       const tenant = await tx.tenant.create({
         data: {
           name: dto.businessName,
           slug,
           schemaName,
           plan: 'free',
-          status: 'active',
+          status: 'pending_approval',
         },
       });
 
@@ -100,13 +112,18 @@ export class AuthService {
       return { tenant, user, store };
     });
 
-    // Generate tokens
-    const tokens = await this.generateTokens(result.user.id, result.tenant.id, result.user.role);
+    this.activityLog.log({
+      tenantId: result.tenant.id,
+      storeId: result.store.id,
+      action: 'auth.register',
+      entityType: 'User',
+      entityId: result.user.id,
+    });
 
-    // Store refresh token
-    await this.saveRefreshToken(result.user.id, tokens.refreshToken);
-
+    // Return pending status — no tokens until approved
     return {
+      status: 'pending_approval',
+      message: 'ການລົງທະບຽນສຳເລັດ ກະລຸນາລໍຖ້າການອະນຸມັດ',
       user: {
         id: result.user.id,
         fullName: result.user.fullName,
@@ -118,12 +135,6 @@ export class AuthService {
         name: result.tenant.name,
         slug: result.tenant.slug,
       },
-      store: {
-        id: result.store.id,
-        name: result.store.name,
-      },
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
     };
   }
 
@@ -140,6 +151,9 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    if (user.tenant.status === 'pending_approval') {
+      throw new UnauthorizedException('ບັນຊີຂອງທ່ານກຳລັງລໍຖ້າການອະນຸມັດ');
+    }
     if (user.tenant.status !== 'active') {
       throw new UnauthorizedException('Account is suspended');
     }
@@ -150,15 +164,72 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    // Get stores
-    const stores = await this.prisma.store.findMany({
-      where: { tenantId: user.tenantId, isActive: true },
-      select: { id: true, name: true, businessType: true },
-    });
+    const isSuperAdmin = user.role === 'superadmin';
+    let stores: Array<{ id: string; name: string; businessType: string }> = [];
+    let selectedStoreId: string | null = null;
+    let role = user.role;
+
+    if (isSuperAdmin) {
+      stores = await this.prisma.store.findMany({
+        where: { tenantId: user.tenantId, isActive: true },
+        select: { id: true, name: true, businessType: true },
+        orderBy: { createdAt: 'asc' },
+      });
+      role = 'superadmin';
+    } else {
+      const assignments = await this.prisma.employee.findMany({
+        where: {
+          userId: user.id,
+          tenantId: user.tenantId,
+          isActive: true,
+          store: { isActive: true },
+        },
+        select: {
+          storeId: true,
+          role: true,
+          store: {
+            select: { id: true, name: true, businessType: true },
+          },
+        },
+        orderBy: { createdAt: 'asc' },
+      });
+
+      if (!assignments.length) {
+        throw new UnauthorizedException('No active store access for this account');
+      }
+
+      const seenStoreIds = new Set<string>();
+      stores = assignments
+        .filter((assignment) => {
+          if (seenStoreIds.has(assignment.storeId)) return false;
+          seenStoreIds.add(assignment.storeId);
+          return true;
+        })
+        .map((assignment) => assignment.store);
+
+      selectedStoreId = stores[0]?.id || null;
+      if (!selectedStoreId) {
+        throw new UnauthorizedException('No active store available for this account');
+      }
+
+      role = assignments.find((assignment) => assignment.storeId === selectedStoreId)?.role || user.role;
+    }
 
     // Generate tokens
-    const tokens = await this.generateTokens(user.id, user.tenantId, user.role);
-    await this.saveRefreshToken(user.id, tokens.refreshToken);
+    const tokens = await this.issueTokenPair({
+      userId: user.id,
+      tenantId: user.tenantId,
+      role,
+      storeId: selectedStoreId,
+    });
+
+    this.activityLog.log({
+      tenantId: user.tenantId,
+      storeId: selectedStoreId || undefined,
+      action: 'auth.login',
+      entityType: 'User',
+      entityId: user.id,
+    });
 
     return {
       user: {
@@ -173,6 +244,7 @@ export class AuthService {
         slug: user.tenant.slug,
       },
       stores,
+      selectedStoreId,
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
     };
@@ -198,17 +270,45 @@ export class AuthService {
       where: { id: storedToken.id },
     });
 
+    if (storedToken.user.tenant.status !== 'active') {
+      throw new UnauthorizedException('Account is suspended');
+    }
+
+    const isSuperAdmin = storedToken.user.role === 'superadmin';
+    let nextStoreId = isSuperAdmin ? null : storedToken.storeId;
+    if (!nextStoreId && !isSuperAdmin) {
+      const fallbackStore = await this.prisma.store.findFirst({
+        where: { tenantId: storedToken.user.tenantId, isActive: true },
+        select: { id: true },
+        orderBy: { createdAt: 'asc' },
+      });
+      if (!fallbackStore) {
+        throw new UnauthorizedException('No active store available for this account');
+      }
+      nextStoreId = fallbackStore.id;
+    }
+
+    const role = isSuperAdmin
+      ? 'superadmin'
+      : await this.resolveRoleForStore(
+        storedToken.user.id,
+        storedToken.user.tenantId,
+        nextStoreId,
+        storedToken.user.role,
+      );
+
     // Generate new token pair
-    const tokens = await this.generateTokens(
-      storedToken.user.id,
-      storedToken.user.tenantId,
-      storedToken.user.role,
-    );
-    await this.saveRefreshToken(storedToken.user.id, tokens.refreshToken);
+    const tokens = await this.issueTokenPair({
+      userId: storedToken.user.id,
+      tenantId: storedToken.user.tenantId,
+      role,
+      storeId: nextStoreId,
+    });
 
     return {
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
+      storeId: nextStoreId,
     };
   }
 
@@ -236,13 +336,207 @@ export class AuthService {
     await this.prisma.refreshToken.deleteMany({ where: { userId } });
   }
 
+  async requestPasswordReset(dto: ForgotPasswordDto) {
+    const genericResponse = {
+      message: 'If the account exists, password reset instructions have been generated',
+    };
+
+    const user = await this.prisma.user.findFirst({
+      where: dto.phone ? { phone: dto.phone } : { email: dto.email },
+      include: { tenant: true },
+    });
+
+    // Prevent user enumeration
+    if (!user || !user.isActive || user.tenant.status !== 'active') {
+      return genericResponse;
+    }
+
+    const rawToken = uuidv4() + uuidv4();
+    const tokenHash = this.hashToken(rawToken);
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.passwordResetToken.deleteMany({
+        where: { userId: user.id, usedAt: null },
+      });
+
+      await tx.passwordResetToken.create({
+        data: {
+          userId: user.id,
+          tokenHash,
+          expiresAt,
+        },
+      });
+    });
+
+    this.activityLog.log({
+      tenantId: user.tenantId,
+      action: 'auth.forgot_password',
+      entityType: 'User',
+      entityId: user.id,
+    });
+
+    if (this.config.get('NODE_ENV') !== 'production') {
+      return {
+        ...genericResponse,
+        resetToken: rawToken,
+        expiresAt: expiresAt.toISOString(),
+      };
+    }
+
+    return genericResponse;
+  }
+
+  async resetPassword(token: string, newPassword: string) {
+    const tokenHash = this.hashToken(token);
+    const resetToken = await this.prisma.passwordResetToken.findFirst({
+      where: {
+        tokenHash,
+        usedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      include: {
+        user: true,
+      },
+    });
+
+    if (!resetToken) {
+      throw new BadRequestException('Reset token is invalid or expired');
+    }
+
+    const newHash = await bcrypt.hash(newPassword, this.BCRYPT_ROUNDS);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: resetToken.userId },
+        data: { passwordHash: newHash },
+      });
+
+      await tx.passwordResetToken.update({
+        where: { id: resetToken.id },
+        data: { usedAt: new Date() },
+      });
+
+      await tx.passwordResetToken.deleteMany({
+        where: {
+          userId: resetToken.userId,
+          id: { not: resetToken.id },
+        },
+      });
+
+      await tx.refreshToken.deleteMany({
+        where: { userId: resetToken.userId },
+      });
+    });
+
+    this.activityLog.log({
+      tenantId: resetToken.user.tenantId,
+      action: 'auth.reset_password',
+      entityType: 'User',
+      entityId: resetToken.userId,
+    });
+
+    return { message: 'Password reset successfully' };
+  }
+
+  async verifyPin(storeId: string, pin: string) {
+    if (!storeId) {
+      throw new BadRequestException('Store context is required for PIN verification');
+    }
+
+    const employees = await this.prisma.employee.findMany({
+      where: { storeId, isActive: true, pinHash: { not: null } },
+      select: { id: true, fullName: true, role: true, pinHash: true, userId: true, tenantId: true, permissions: true },
+    });
+
+    for (const emp of employees) {
+      if (emp.pinHash && await bcrypt.compare(pin, emp.pinHash)) {
+        // userId is required for JWT — employees without userId cannot use PIN login
+        if (!emp.userId) {
+          throw new UnauthorizedException('Employee account not linked to a user');
+        }
+
+        const tokens = await this.generateTokens(
+          emp.userId,
+          emp.tenantId,
+          emp.role,
+          storeId,
+        );
+
+        // Save refresh token so PIN-authenticated sessions can refresh
+        await this.saveRefreshToken(emp.userId, storeId, tokens.refreshToken);
+
+        this.activityLog.log({
+          tenantId: emp.tenantId,
+          storeId,
+          employeeId: emp.id,
+          action: 'auth.pin_login',
+          entityType: 'Employee',
+          entityId: emp.id,
+        });
+
+        return {
+          employee: {
+            id: emp.id,
+            fullName: emp.fullName,
+            role: emp.role,
+          },
+          accessToken: tokens.accessToken,
+          refreshToken: tokens.refreshToken,
+          storeId,
+        };
+      }
+    }
+
+    throw new UnauthorizedException('Invalid PIN');
+  }
+
   // ── Private Helpers ──
 
-  private async generateTokens(userId: string, tenantId: string, role: string) {
+  async issueTokenPair(context: TokenContext) {
+    const tokens = await this.generateTokens(
+      context.userId,
+      context.tenantId,
+      context.role,
+      context.storeId,
+    );
+    await this.saveRefreshToken(context.userId, context.storeId, tokens.refreshToken);
+    return tokens;
+  }
+
+  private async resolveRoleForStore(
+    userId: string,
+    tenantId: string,
+    storeId: string | null,
+    fallbackRole: string,
+  ): Promise<string> {
+    if (!storeId) {
+      return fallbackRole;
+    }
+
+    const employee = await this.prisma.employee.findFirst({
+      where: { userId, tenantId, storeId, isActive: true },
+      select: { role: true },
+    });
+
+    if (!employee) {
+      throw new UnauthorizedException('No employee access for selected store');
+    }
+
+    return employee.role;
+  }
+
+  private async generateTokens(
+    userId: string,
+    tenantId: string,
+    role: string,
+    storeId: string | null,
+  ) {
     const jti = uuidv4();
     const accessToken = this.jwtService.sign({
       sub: userId,
       tenantId,
+      storeId,
       role,
       jti,
     });
@@ -252,7 +546,7 @@ export class AuthService {
     return { accessToken, refreshToken };
   }
 
-  private async saveRefreshToken(userId: string, token: string) {
+  private async saveRefreshToken(userId: string, storeId: string | null, token: string) {
     const tokenHash = this.hashToken(token);
     const expiresIn = this.config.get('JWT_REFRESH_EXPIRES_IN', '30d');
     const days = parseInt(expiresIn) || 30;
@@ -261,6 +555,7 @@ export class AuthService {
     await this.prisma.refreshToken.create({
       data: {
         userId,
+        storeId,
         tokenHash,
         expiresAt,
       },
@@ -268,7 +563,6 @@ export class AuthService {
   }
 
   private hashToken(token: string): string {
-    const crypto = require('crypto');
     return crypto.createHash('sha256').update(token).digest('hex');
   }
 

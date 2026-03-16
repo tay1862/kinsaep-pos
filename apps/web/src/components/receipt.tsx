@@ -2,7 +2,7 @@
 
 import { forwardRef } from 'react';
 
-interface ReceiptItem {
+export interface ReceiptItem {
   id: string;
   productName: string;
   quantity: number;
@@ -13,14 +13,14 @@ interface ReceiptItem {
   product?: { name: string; nameLo?: string };
 }
 
-interface ReceiptPayment {
+export interface ReceiptPayment {
   method: string;
   amount: number;
   receivedAmount?: number;
   changeAmount?: number;
 }
 
-interface ReceiptData {
+export interface ReceiptData {
   orderNumber: string;
   createdAt: string;
   subtotal: number;

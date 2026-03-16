@@ -1,16 +1,34 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { IsString, IsOptional, IsNumber, IsUUID, Min } from 'class-validator';
 
 import { PrismaService } from '../../prisma/prisma.service';
 
-export interface AdjustInventoryDto {
+export class AdjustInventoryDto {
+  @IsUUID()
   productId: string;
+
+  @IsOptional()
+  @IsUUID()
   variantId?: string;
+
+  @IsNumber()
   quantity: number;
+
+  @IsOptional()
+  @IsString()
   reason?: string;
 }
 
-export interface UpdateThresholdDto {
+export class UpdateThresholdDto {
+  @IsNumber()
+  @Min(0)
   lowStockThreshold: number;
+}
+
+export class SetQuantityDto {
+  @IsNumber()
+  @Min(0)
+  quantity: number;
 }
 
 @Injectable()
@@ -91,22 +109,13 @@ export class InventoryService {
   }
 
   async getSummary(storeId: string) {
-    const [total, lowStock, outOfStock] = await Promise.all([
+    const [total, outOfStock, lowStockItems] = await Promise.all([
       this.prisma.inventory.count({ where: { storeId } }),
-      this.prisma.inventory.count({
-        where: {
-          storeId,
-          lowStockThreshold: { not: null },
-          quantity: { gt: 0 },
-        },
-      }),
       this.prisma.inventory.count({
         where: { storeId, quantity: { lte: 0 } },
       }),
+      this.getLowStock(storeId),
     ]);
-
-    // For lowStock, we need to filter properly
-    const lowStockItems = await this.getLowStock(storeId);
 
     return {
       totalItems: total,

@@ -1,7 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import {
   DollarSign,
   Receipt,
@@ -9,13 +7,14 @@ import {
   Tag,
   Users,
   FileText,
-  Clock,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 
-import { api } from '@/lib/api';
-import { useAuthStore } from '@/stores/auth.store';
+import { api, unwrapData } from '@/lib/api';
 import { formatLAK } from '@/lib/utils';
+import { useAuthStore } from '@/stores/auth.store';
 
 interface DashboardStats {
   todayOrders: number;
@@ -43,7 +42,7 @@ export default function DashboardPage() {
   useEffect(() => {
     api
       .get('/dashboard/stats')
-      .then((res) => setStats(res.data.data || res.data))
+      .then((res) => setStats(unwrapData<DashboardStats>(res)))
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);

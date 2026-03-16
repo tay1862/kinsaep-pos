@@ -11,9 +11,11 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 
-import { CategoryService } from './category.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+
+import { CategoryService } from './category.service';
+import { CreateCategoryDto, UpdateCategoryDto } from './dto/category.dto';
 
 @ApiTags('Categories')
 @ApiBearerAuth()
@@ -25,7 +27,7 @@ export class CategoryController {
   @Post()
   create(
     @CurrentUser('storeId') storeId: string,
-    @Body() dto: { name: string; nameLo?: string; nameTh?: string; nameEn?: string; parentId?: string; color?: string; icon?: string; sortOrder?: number },
+    @Body() dto: CreateCategoryDto,
   ) {
     return this.categoryService.create(storeId, dto);
   }
@@ -47,7 +49,7 @@ export class CategoryController {
   update(
     @CurrentUser('storeId') storeId: string,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: { name?: string; nameLo?: string; nameTh?: string; nameEn?: string; parentId?: string; color?: string; icon?: string; sortOrder?: number },
+    @Body() dto: UpdateCategoryDto,
   ) {
     return this.categoryService.update(storeId, id, dto);
   }

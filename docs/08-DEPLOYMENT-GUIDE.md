@@ -157,13 +157,13 @@ COPY --from=builder /app/prisma ./prisma
 
 # Environment
 ENV NODE_ENV=production
-ENV PORT=3001
+ENV PORT=3007
 
-EXPOSE 3001
+EXPOSE 3007
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:3001/health || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://localhost:3007/health || exit 1
 
 # Run migrations + start
 CMD ["sh", "-c", "npx prisma migrate deploy && node dist/main.js"]
@@ -181,7 +181,7 @@ services:
       context: .
       dockerfile: server/Dockerfile
     ports:
-      - '3001:3001'
+      - '3007:3007'
     environment:
       - DATABASE_URL=${DATABASE_URL}
       - REDIS_URL=${REDIS_URL}
@@ -362,7 +362,7 @@ Vercel auto-deploys on push to connected Git branches:
         "simulator": true
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://localhost:3001/v1"
+        "EXPO_PUBLIC_API_URL": "http://localhost:3007/v1"
       }
     },
     "preview": {

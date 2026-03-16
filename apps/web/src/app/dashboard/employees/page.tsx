@@ -1,10 +1,10 @@
 'use client';
 
+import { Plus, Pencil, Trash2, Users, X, Shield } from 'lucide-react';
 import { useEffect, useState, useCallback } from 'react';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Users, X, Shield } from 'lucide-react';
 
-import { api } from '@/lib/api';
+import { api, unwrapData } from '@/lib/api';
 
 interface Employee {
   id: string;
@@ -41,12 +41,13 @@ export default function EmployeesPage() {
     email: '',
     role: 'cashier',
     pin: '',
+    password: '',
   });
 
   const fetchEmployees = useCallback(async () => {
     try {
       const res = await api.get('/employees');
-      setEmployees(res.data || []);
+      setEmployees(unwrapData<Employee[]>(res));
     } catch {
       toast.error('ບໍ່ສາມາດໂຫຼດຂໍ້ມູນພະນັກງານໄດ້');
     } finally {
@@ -60,7 +61,7 @@ export default function EmployeesPage() {
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ fullName: '', phone: '', email: '', role: 'cashier', pin: '' });
+    setForm({ fullName: '', phone: '', email: '', role: 'cashier', pin: '', password: '' });
     setShowModal(true);
   };
 
@@ -72,6 +73,7 @@ export default function EmployeesPage() {
       email: emp.email || '',
       role: emp.role,
       pin: '',
+      password: '',
     });
     setShowModal(true);
   };
@@ -90,6 +92,7 @@ export default function EmployeesPage() {
         role: form.role,
       };
       if (form.pin) data.pin = form.pin;
+      if (!editing && form.password) data.password = form.password;
 
       if (editing) {
         await api.patch(`/employees/${editing.id}`, data);
@@ -152,8 +155,8 @@ export default function EmployeesPage() {
           <p>ຍັງບໍ່ມີພະນັກງານ</p>
         </div>
       ) : (
-        <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
-          <table className="w-full text-sm">
+        <div className="rounded-xl border bg-card shadow-sm overflow-x-auto">
+          <table className="min-w-[720px] w-full text-sm">
             <thead className="border-b bg-muted/50">
               <tr>
                 <th className="px-4 py-3 text-left font-medium">ຊື່</th>
@@ -271,6 +274,18 @@ export default function EmployeesPage() {
                   className="mt-1 w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
+              {!editing && (
+                <div>
+                  <label className="text-sm font-medium">ລະຫັດຜ່ານ Login (optional)</label>
+                  <input
+                    type="password"
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    placeholder=">= 8 ຕົວ (ຖ້າຕ້ອງການໃຫ້ login)"
+                    className="mt-1 w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  />
+                </div>
+              )}
             </div>
             <div className="mt-6 flex justify-end gap-2">
               <button onClick={() => setShowModal(false)} className="rounded-lg border px-4 py-2 text-sm hover:bg-muted">

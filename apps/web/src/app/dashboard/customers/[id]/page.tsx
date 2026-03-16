@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { ArrowLeft, User, ShoppingBag, Gift } from 'lucide-react';
 import Link from 'next/link';
 
-import { api } from '@/lib/api';
+import { api, unwrapData } from '@/lib/api';
 import { formatLAK } from '@/lib/utils';
 
 interface OrderItem {
@@ -55,7 +55,7 @@ export default function CustomerDetailPage() {
     const fetchCustomer = async () => {
       try {
         const res = await api.get(`/customers/${params.id}`);
-        setCustomer(res.data);
+        setCustomer(unwrapData<Customer>(res));
       } catch {
         toast.error('ບໍ່ສາມາດໂຫຼດຂໍ້ມູນລູກຄ້າໄດ້');
         router.push('/dashboard/customers');
@@ -144,7 +144,7 @@ export default function CustomerDetailPage() {
       )}
 
       {/* Order History */}
-      <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
+      <div className="rounded-xl border bg-card shadow-sm overflow-x-auto">
         <div className="border-b px-4 py-3">
           <h2 className="font-semibold">ປະຫວັດການສັ່ງຊື້</h2>
         </div>
@@ -154,7 +154,7 @@ export default function CustomerDetailPage() {
             <p className="text-sm">ຍັງບໍ່ມີປະຫວັດການສັ່ງຊື້</p>
           </div>
         ) : (
-          <table className="w-full text-sm">
+          <table className="min-w-[720px] w-full text-sm">
             <thead className="border-b bg-muted/50">
               <tr>
                 <th className="px-4 py-2.5 text-left font-medium">ເລກອໍເດີ</th>

@@ -16,8 +16,11 @@ export default function LoginScreen() {
     try {
       await login(phone, password);
       router.replace('/(app)');
-    } catch {
-      Alert.alert('ຜິດພາດ', 'ເບີໂທ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ');
+    } catch (err: unknown) {
+      const message =
+        (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ||
+        'ເບີໂທ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ';
+      Alert.alert('ຜິດພາດ', message);
     } finally {
       setLoading(false);
     }
@@ -60,6 +63,10 @@ export default function LoginScreen() {
           ) : (
             <Text className="text-white font-semibold text-base">ເຂົ້າສູ່ລະບົບ</Text>
           )}
+        </TouchableOpacity>
+
+        <TouchableOpacity onPress={() => router.push('./register')} className="mt-4">
+          <Text className="text-center text-sm text-orange-600">ລົງທະບຽນທຸລະກິດໃໝ່</Text>
         </TouchableOpacity>
       </View>
 

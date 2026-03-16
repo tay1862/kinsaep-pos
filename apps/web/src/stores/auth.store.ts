@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { api } from '@/lib/api';
+import { api, unwrapData } from '@/lib/api';
 
 interface AuthUser {
   id: string;
@@ -15,17 +15,40 @@ interface AuthTenant {
   slug: string;
 }
 
+interface StoreSummary {
+  id: string;
+  name: string;
+  businessType: string;
+}
+
+interface LoginResponse {
+  user: AuthUser;
+  tenant: AuthTenant;
+  stores: StoreSummary[];
+  selectedStoreId: string | null;
+  accessToken: string;
+  refreshToken: string;
+}
+
+interface SwitchStoreResponse {
+  store: { id: string; name: string };
+  employeeId: string;
+  storeId: string;
+  accessToken: string;
+  refreshToken: string;
+}
+
 interface AuthStore {
   user: AuthUser | null;
   tenant: AuthTenant | null;
-  stores: Array<{ id: string; name: string; businessType: string }>;
+  stores: StoreSummary[];
   selectedStoreId: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
 
   login: (phone: string, password: string) => Promise<void>;
   logout: () => void;
-  selectStore: (storeId: string) => void;
+  selectStore: (storeId: string) => Promise<void>;
   hydrate: () => void;
 }
 
@@ -38,17 +61,17 @@ export const useAuthStore = create<AuthStore>((set) => ({
   isLoading: true,
 
   login: async (phone: string, password: string) => {
-    const { data } = await api.post('/auth/login', { phone, password });
-    const result = data.data;
+    const res = await api.post('/auth/login', { phone, password });
+    const result = unwrapData<LoginResponse>(res);
 
     localStorage.setItem('accessToken', result.accessToken);
     localStorage.setItem('refreshToken', result.refreshToken);
-    document.cookie = `accessToken=${result.accessToken}; path=/; max-age=86400`;
+    document.cookie = `accessToken=${result.accessToken}; path=/; max-age=86400; SameSite=Strict${window.location.protocol === 'https:' ? '; Secure' : ''}`;
     localStorage.setItem('user', JSON.stringify(result.user));
     localStorage.setItem('tenant', JSON.stringify(result.tenant));
     localStorage.setItem('stores', JSON.stringify(result.stores));
 
-    const storeId = result.stores[0]?.id || null;
+    const storeId = result.selectedStoreId || result.stores[0]?.id || null;
     if (storeId) localStorage.setItem('selectedStoreId', storeId);
 
     set({
@@ -85,9 +108,16 @@ export const useAuthStore = create<AuthStore>((set) => ({
     });
   },
 
-  selectStore: (storeId: string) => {
-    localStorage.setItem('selectedStoreId', storeId);
-    set({ selectedStoreId: storeId });
+  selectStore: async (storeId: string) => {
+    const res = await api.post('/stores/switch', { storeId });
+    const result = unwrapData<SwitchStoreResponse>(res);
+
+    localStorage.setItem('accessToken', result.accessToken);
+    localStorage.setItem('refreshToken', result.refreshToken);
+    localStorage.setItem('selectedStoreId', result.storeId);
+    document.cookie = `accessToken=${result.accessToken}; path=/; max-age=86400; SameSite=Strict${window.location.protocol === 'https:' ? '; Secure' : ''}`;
+
+    set({ selectedStoreId: result.storeId });
   },
 
   hydrate: () => {

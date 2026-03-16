@@ -12,11 +12,13 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 
-import { OrderService, CreateOrderDto } from './order.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { RolesGuard } from '../../common/guards/roles.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+
+import { CreateOrderDto } from './dto/order.dto';
+import { OrderService } from './order.service';
 
 @ApiTags('Orders')
 @ApiBearerAuth()
@@ -28,7 +30,7 @@ export class OrderController {
   @Post()
   create(
     @CurrentUser('storeId') storeId: string,
-    @CurrentUser('userId') employeeId: string,
+    @CurrentUser('employeeId') employeeId: string,
     @Body() dto: CreateOrderDto,
   ) {
     return this.orderService.create(storeId, employeeId, dto);

@@ -1,3 +1,4 @@
+import { Type } from 'class-transformer';
 import {
   IsString,
   IsOptional,
@@ -10,7 +11,6 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { Type } from 'class-transformer';
 
 export class CreateVariantDto {
   @IsString()
@@ -188,7 +188,7 @@ export class ProductQueryDto {
   isActive?: boolean;
 
   @IsOptional()
-  @IsString()
+  @IsIn(['createdAt', 'name', 'price', 'sku', 'updatedAt'])
   sort?: string;
 
   @IsOptional()

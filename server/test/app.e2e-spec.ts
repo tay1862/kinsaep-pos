@@ -1,8 +1,10 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
 import * as request from 'supertest';
 
 import { AppModule } from '../src/app.module';
+import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter';
+import { ResponseInterceptor } from '../src/common/interceptors/response.interceptor';
 
 describe('KINSAEP POS API (e2e)', () => {
   let app: INestApplication;
@@ -15,7 +17,11 @@ describe('KINSAEP POS API (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('v1');
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }),
+    );
+    app.useGlobalFilters(new HttpExceptionFilter());
+    app.useGlobalInterceptors(new ResponseInterceptor());
     await app.init();
   });
 
@@ -32,7 +38,7 @@ describe('KINSAEP POS API (e2e)', () => {
         .get('/v1/health')
         .expect(200)
         .expect((res) => {
-          expect(res.body.status).toBe('ok');
+          expect(res.body.data.status).toBe('ok');
         });
     });
   });
@@ -41,21 +47,23 @@ describe('KINSAEP POS API (e2e)', () => {
   // AUTH
   // ═══════════════════════════════════════
   describe('Auth', () => {
-    it('POST /v1/auth/login with valid credentials', async () => {
+    it('POST /v1/auth/login with valid credentials returns 200', async () => {
       const res = await request(app.getHttpServer())
         .post('/v1/auth/login')
-        .send({ phone: 'aphiluck', password: 'Te1862005' })
-        .expect(201);
+        .send({ phone: process.env.SEED_USERNAME || 'aphiluck', password: process.env.SEED_PASSWORD || 'changeme123' })
+        .expect(200);
 
-      expect(res.body.accessToken).toBeDefined();
-      expect(res.body.user).toBeDefined();
-      accessToken = res.body.accessToken;
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.accessToken).toBeDefined();
+      expect(res.body.data.user).toBeDefined();
+      expect(res.body.data.user.role).toBeDefined();
+      accessToken = res.body.data.accessToken;
     });
 
     it('POST /v1/auth/login with wrong password should 401', () => {
       return request(app.getHttpServer())
         .post('/v1/auth/login')
-        .send({ phone: 'aphiluck', password: 'wrong' })
+        .send({ phone: 'aphiluck', password: 'wrongpassword' })
         .expect(401);
     });
 
@@ -63,6 +71,13 @@ describe('KINSAEP POS API (e2e)', () => {
       return request(app.getHttpServer())
         .get('/v1/products')
         .expect(401);
+    });
+
+    it('POST /v1/auth/login with missing fields should 400', () => {
+      return request(app.getHttpServer())
+        .post('/v1/auth/login')
+        .send({})
+        .expect(400);
     });
   });
 
@@ -76,8 +91,9 @@ describe('KINSAEP POS API (e2e)', () => {
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(res.body.todayOrders).toBeDefined();
-      expect(res.body.totalProducts).toBeDefined();
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.todayOrders).toBeDefined();
+      expect(res.body.data.totalProducts).toBeDefined();
     });
 
     it('GET /v1/dashboard/sales-summary', async () => {
@@ -86,7 +102,8 @@ describe('KINSAEP POS API (e2e)', () => {
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(Array.isArray(res.body)).toBe(true);
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.data)).toBe(true);
     });
 
     it('GET /v1/dashboard/top-products', async () => {
@@ -95,7 +112,8 @@ describe('KINSAEP POS API (e2e)', () => {
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(Array.isArray(res.body)).toBe(true);
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.data)).toBe(true);
     });
 
     it('GET /v1/dashboard/payment-methods', async () => {
@@ -104,17 +122,46 @@ describe('KINSAEP POS API (e2e)', () => {
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(Array.isArray(res.body)).toBe(true);
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.data)).toBe(true);
     });
 
-    it('GET /v1/dashboard/hourly-sales', async () => {
+    it('GET /v1/dashboard/hourly-sales returns 24 hours', async () => {
       const res = await request(app.getHttpServer())
         .get('/v1/dashboard/hourly-sales')
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(Array.isArray(res.body)).toBe(true);
-      expect(res.body).toHaveLength(24);
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.data)).toBe(true);
+      expect(res.body.data).toHaveLength(24);
+    });
+  });
+
+  // ═══════════════════════════════════════
+  // STORES
+  // ═══════════════════════════════════════
+  describe('Stores', () => {
+    it('GET /v1/stores should return list with at least 1 store', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/v1/stores')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.data)).toBe(true);
+      expect(res.body.data.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('GET /v1/stores/settings should return store config', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/v1/stores/settings')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.name).toBeDefined();
+      expect(res.body.data.currency).toBeDefined();
     });
   });
 
@@ -122,13 +169,16 @@ describe('KINSAEP POS API (e2e)', () => {
   // PRODUCTS
   // ═══════════════════════════════════════
   describe('Products', () => {
-    it('GET /v1/products should return list', async () => {
+    it('GET /v1/products should return paginated list', async () => {
       const res = await request(app.getHttpServer())
         .get('/v1/products')
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(res.body.data).toBeDefined();
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.data)).toBe(true);
+      expect(res.body.meta).toBeDefined();
+      expect(res.body.meta.total).toBeDefined();
     });
   });
 
@@ -142,7 +192,8 @@ describe('KINSAEP POS API (e2e)', () => {
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(Array.isArray(res.body)).toBe(true);
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.data)).toBe(true);
     });
   });
 
@@ -156,20 +207,24 @@ describe('KINSAEP POS API (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post('/v1/customers')
         .set('Authorization', `Bearer ${accessToken}`)
-        .send({ name: 'Test Customer', phone: '2099999999' })
+        .send({ name: 'E2E Test Customer', phone: '2091234567' })
         .expect(201);
 
-      expect(res.body.id).toBeDefined();
-      customerId = res.body.id;
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.id).toBeDefined();
+      expect(res.body.data.name).toBe('E2E Test Customer');
+      customerId = res.body.data.id;
     });
 
-    it('GET /v1/customers should return list', async () => {
+    it('GET /v1/customers should return paginated list', async () => {
       const res = await request(app.getHttpServer())
         .get('/v1/customers')
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(res.body.items).toBeDefined();
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.data)).toBe(true);
+      expect(res.body.meta).toBeDefined();
     });
 
     it('GET /v1/customers/:id should return detail with orders', async () => {
@@ -178,15 +233,29 @@ describe('KINSAEP POS API (e2e)', () => {
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(res.body.name).toBe('Test Customer');
-      expect(res.body.orders).toBeDefined();
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.name).toBe('E2E Test Customer');
+      expect(res.body.data.orders).toBeDefined();
+    });
+
+    it('PATCH /v1/customers/:id should update', async () => {
+      const res = await request(app.getHttpServer())
+        .patch(`/v1/customers/${customerId}`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ name: 'Updated Customer' })
+        .expect(200);
+
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.name).toBe('Updated Customer');
     });
 
     it('DELETE /v1/customers/:id should remove', async () => {
-      await request(app.getHttpServer())
+      const res = await request(app.getHttpServer())
         .delete(`/v1/customers/${customerId}`)
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
+
+      expect(res.body.success).toBe(true);
     });
   });
 
@@ -200,11 +269,13 @@ describe('KINSAEP POS API (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post('/v1/employees')
         .set('Authorization', `Bearer ${accessToken}`)
-        .send({ fullName: 'Test Employee', role: 'cashier' })
+        .send({ fullName: 'E2E Test Employee', role: 'cashier' })
         .expect(201);
 
-      expect(res.body.id).toBeDefined();
-      employeeId = res.body.id;
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.id).toBeDefined();
+      expect(res.body.data.fullName).toBe('E2E Test Employee');
+      employeeId = res.body.data.id;
     });
 
     it('GET /v1/employees should return list', async () => {
@@ -213,7 +284,8 @@ describe('KINSAEP POS API (e2e)', () => {
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(Array.isArray(res.body)).toBe(true);
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.data)).toBe(true);
     });
 
     it('PATCH /v1/employees/:id should update', async () => {
@@ -223,14 +295,17 @@ describe('KINSAEP POS API (e2e)', () => {
         .send({ fullName: 'Updated Employee' })
         .expect(200);
 
-      expect(res.body.fullName).toBe('Updated Employee');
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.fullName).toBe('Updated Employee');
     });
 
     it('DELETE /v1/employees/:id should remove', async () => {
-      await request(app.getHttpServer())
+      const res = await request(app.getHttpServer())
         .delete(`/v1/employees/${employeeId}`)
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
+
+      expect(res.body.success).toBe(true);
     });
   });
 
@@ -244,11 +319,13 @@ describe('KINSAEP POS API (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post('/v1/taxes')
         .set('Authorization', `Bearer ${accessToken}`)
-        .send({ name: 'Test Tax', rate: 5 })
+        .send({ name: 'E2E Test Tax', rate: 5 })
         .expect(201);
 
-      expect(res.body.id).toBeDefined();
-      taxId = res.body.id;
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.id).toBeDefined();
+      expect(res.body.data.rate).toBe(5);
+      taxId = res.body.data.id;
     });
 
     it('GET /v1/taxes should return list', async () => {
@@ -257,14 +334,17 @@ describe('KINSAEP POS API (e2e)', () => {
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(Array.isArray(res.body)).toBe(true);
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.data)).toBe(true);
     });
 
     it('DELETE /v1/taxes/:id should remove', async () => {
-      await request(app.getHttpServer())
+      const res = await request(app.getHttpServer())
         .delete(`/v1/taxes/${taxId}`)
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
+
+      expect(res.body.success).toBe(true);
     });
   });
 
@@ -278,7 +358,8 @@ describe('KINSAEP POS API (e2e)', () => {
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(Array.isArray(res.body)).toBe(true);
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.data)).toBe(true);
     });
 
     it('GET /v1/inventory/summary should return counts', async () => {
@@ -287,7 +368,10 @@ describe('KINSAEP POS API (e2e)', () => {
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(res.body.totalItems).toBeDefined();
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.totalItems).toBeDefined();
+      expect(res.body.data.lowStockCount).toBeDefined();
+      expect(res.body.data.outOfStockCount).toBeDefined();
     });
 
     it('GET /v1/inventory/low-stock should return list', async () => {
@@ -296,22 +380,8 @@ describe('KINSAEP POS API (e2e)', () => {
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(Array.isArray(res.body)).toBe(true);
-    });
-  });
-
-  // ═══════════════════════════════════════
-  // STORES
-  // ═══════════════════════════════════════
-  describe('Stores', () => {
-    it('GET /v1/stores should return list', async () => {
-      const res = await request(app.getHttpServer())
-        .get('/v1/stores')
-        .set('Authorization', `Bearer ${accessToken}`)
-        .expect(200);
-
-      expect(Array.isArray(res.body)).toBe(true);
-      expect(res.body.length).toBeGreaterThanOrEqual(1);
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.data)).toBe(true);
     });
   });
 
@@ -319,13 +389,15 @@ describe('KINSAEP POS API (e2e)', () => {
   // SHIFTS
   // ═══════════════════════════════════════
   describe('Shifts', () => {
-    it('GET /v1/shifts should return data', async () => {
+    it('GET /v1/shifts should return paginated data', async () => {
       const res = await request(app.getHttpServer())
         .get('/v1/shifts')
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(res.body.data).toBeDefined();
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.data)).toBe(true);
+      expect(res.body.meta).toBeDefined();
     });
   });
 
@@ -335,16 +407,61 @@ describe('KINSAEP POS API (e2e)', () => {
   describe('Orders', () => {
     let orderId: string;
     let productId: string;
+    let activeShiftId: string | null = null;
+    let createdProductId: string | null = null;
+    let openedShiftForTest = false;
 
-    it('should get a product for order creation', async () => {
-      const res = await request(app.getHttpServer())
-        .get('/v1/products?limit=1')
+    beforeAll(async () => {
+      const activeShiftRes = await request(app.getHttpServer())
+        .get('/v1/shifts/active')
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
-      const items = res.body.data?.items || res.body.data || [];
-      expect(items.length).toBeGreaterThan(0);
-      productId = items[0].id;
+      activeShiftId = activeShiftRes.body?.data?.id || null;
+      if (!activeShiftId) {
+        const openShiftRes = await request(app.getHttpServer())
+          .post('/v1/shifts/open')
+          .set('Authorization', `Bearer ${accessToken}`)
+          .send({ openingAmount: 100000, note: 'E2E auto-open shift' })
+          .expect(201);
+        activeShiftId = openShiftRes.body?.data?.id || null;
+        openedShiftForTest = !!activeShiftId;
+      }
+
+      const createProductRes = await request(app.getHttpServer())
+        .post('/v1/products')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ name: `E2E Test Product ${Date.now()}`, price: 50000, trackInventory: false });
+
+      if (createProductRes.status === 201 && createProductRes.body?.data?.id) {
+        productId = createProductRes.body.data.id;
+        createdProductId = productId;
+      } else {
+        const fallbackProductRes = await request(app.getHttpServer())
+          .get('/v1/products?limit=1')
+          .set('Authorization', `Bearer ${accessToken}`)
+          .expect(200);
+        productId = fallbackProductRes.body?.data?.[0]?.id;
+      }
+
+      if (!productId) {
+        throw new Error('Unable to resolve product id for order tests');
+      }
+    });
+
+    afterAll(async () => {
+      if (createdProductId) {
+        await request(app.getHttpServer())
+          .delete(`/v1/products/${createdProductId}`)
+          .set('Authorization', `Bearer ${accessToken}`);
+      }
+
+      if (openedShiftForTest) {
+        await request(app.getHttpServer())
+          .post('/v1/shifts/close')
+          .set('Authorization', `Bearer ${accessToken}`)
+          .send({ closingAmount: 100000, note: 'E2E auto-close shift' });
+      }
     });
 
     it('POST /v1/orders should create order with payment', async () => {
@@ -352,61 +469,106 @@ describe('KINSAEP POS API (e2e)', () => {
         .post('/v1/orders')
         .set('Authorization', `Bearer ${accessToken}`)
         .send({
-          items: [
-            { productId, quantity: 2, unitPrice: 50000 },
-          ],
-          payments: [
-            { method: 'cash', amount: 100000, receivedAmount: 100000 },
-          ],
+          shiftId: activeShiftId,
+          items: [{ productId, quantity: 2, unitPrice: 50000 }],
+          payments: [{ method: 'cash', amount: 100000, receivedAmount: 100000 }],
         })
         .expect(201);
 
-      expect(res.body.id).toBeDefined();
-      expect(res.body.status).toBe('completed');
-      expect(res.body.total).toBeGreaterThan(0);
-      orderId = res.body.id;
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.id).toBeDefined();
+      expect(res.body.data.status).toBe('completed');
+      expect(Number(res.body.data.total)).toBeGreaterThan(0);
+      orderId = res.body.data.id;
     });
 
-    it('GET /v1/orders should return list', async () => {
+    it('GET /v1/orders should return paginated list', async () => {
       const res = await request(app.getHttpServer())
         .get('/v1/orders')
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(res.body.data).toBeDefined();
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.data)).toBe(true);
+      expect(res.body.meta).toBeDefined();
     });
 
-    it('GET /v1/orders/:id/receipt should return receipt data', async () => {
+    it('GET /v1/orders/:id/receipt should return full receipt', async () => {
       const res = await request(app.getHttpServer())
         .get(`/v1/orders/${orderId}/receipt`)
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(res.body.orderNumber).toBeDefined();
-      expect(res.body.items).toBeDefined();
-      expect(res.body.payments).toBeDefined();
-      expect(res.body.store).toBeDefined();
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.orderNumber).toBeDefined();
+      expect(res.body.data.items).toBeDefined();
+      expect(res.body.data.payments).toBeDefined();
+      expect(res.body.data.store).toBeDefined();
     });
 
-    it('POST /v1/orders with discount should calculate correctly', async () => {
+    it('POST /v1/orders with percentage discount should calculate correctly', async () => {
       const res = await request(app.getHttpServer())
         .post('/v1/orders')
         .set('Authorization', `Bearer ${accessToken}`)
         .send({
-          items: [
-            { productId, quantity: 1, unitPrice: 100000 },
-          ],
+          shiftId: activeShiftId,
+          items: [{ productId, quantity: 1, unitPrice: 100000 }],
           discountType: 'percentage',
           discountValue: 10,
-          payments: [
-            { method: 'cash', amount: 90000, receivedAmount: 100000 },
-          ],
+          payments: [{ method: 'cash', amount: 90000, receivedAmount: 100000 }],
         })
         .expect(201);
 
-      expect(res.body.discountType).toBe('percentage');
-      expect(res.body.discountValue).toBe(10);
-      expect(res.body.discountAmount).toBeGreaterThan(0);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.discountType).toBe('percentage');
+      expect(Number(res.body.data.discountValue)).toBe(10);
+      expect(Number(res.body.data.discountAmount)).toBeGreaterThan(0);
+    });
+
+    it('POST /v1/orders without items should 400', () => {
+      return request(app.getHttpServer())
+        .post('/v1/orders')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ payments: [{ method: 'cash', amount: 100 }] })
+        .expect(400);
+    });
+  });
+
+  // ═══════════════════════════════════════
+  // ACTIVITY LOG
+  // ═══════════════════════════════════════
+  describe('Activity Log', () => {
+    it('GET /v1/activity-log should return list', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/v1/activity-logs')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.data)).toBe(true);
+    });
+  });
+
+  // ═══════════════════════════════════════
+  // EXPORT
+  // ═══════════════════════════════════════
+  describe('Export', () => {
+    it('GET /v1/export/products should return CSV', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/v1/export/products')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+
+      expect(res.headers['content-type']).toContain('text/csv');
+    });
+
+    it('GET /v1/export/orders should return CSV', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/v1/export/orders')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+
+      expect(res.headers['content-type']).toContain('text/csv');
     });
   });
 });

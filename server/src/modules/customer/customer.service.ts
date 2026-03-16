@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { PrismaService } from '../../prisma/prisma.service';
+
 import { CreateCustomerDto } from './dto/create-customer.dto';
 
 @Injectable()
@@ -20,24 +21,35 @@ export class CustomerService {
     });
   }
 
-  async findAll(tenantId: string, search?: string) {
+  async findAll(tenantId: string, query?: { search?: string; page?: number; limit?: number }) {
+    const page = Math.max(1, Number(query?.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(query?.limit) || 20));
+    const skip = (page - 1) * limit;
+
     const where: Record<string, unknown> = { tenantId };
 
-    if (search) {
+    if (query?.search) {
       where.OR = [
-        { name: { contains: search, mode: 'insensitive' } },
-        { phone: { contains: search } },
-        { email: { contains: search, mode: 'insensitive' } },
+        { name: { contains: query.search, mode: 'insensitive' } },
+        { phone: { contains: query.search } },
+        { email: { contains: query.search, mode: 'insensitive' } },
       ];
     }
 
-    const items = await this.prisma.customer.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-    });
+    const [items, total] = await Promise.all([
+      this.prisma.customer.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      this.prisma.customer.count({ where }),
+    ]);
 
-    return { items, total: items.length };
+    return {
+      data: items,
+      meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
   }
 
   async findOne(tenantId: string, id: string) {

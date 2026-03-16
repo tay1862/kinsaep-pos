@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { PrismaService } from '../../prisma/prisma.service';
+
 import { CreateProductDto, UpdateProductDto, ProductQueryDto } from './dto/product.dto';
 
 @Injectable()
@@ -8,66 +9,68 @@ export class ProductService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(storeId: string, dto: CreateProductDto) {
-    const product = await this.prisma.product.create({
-      data: {
-        storeId,
-        name: dto.name,
-        nameLo: dto.nameLo,
-        nameTh: dto.nameTh,
-        nameEn: dto.nameEn,
-        categoryId: dto.categoryId,
-        sku: dto.sku,
-        barcode: dto.barcode,
-        type: dto.type || 'standard',
-        price: dto.price,
-        costPrice: dto.costPrice,
-        taxId: dto.taxId,
-        taxInclusive: dto.taxInclusive ?? false,
-        trackInventory: dto.trackInventory ?? true,
-        soldBy: dto.soldBy || 'each',
-        hasVariants: dto.hasVariants ?? false,
-        variants: dto.variants
-          ? {
-              create: dto.variants.map((v) => ({
-                name: v.name,
-                sku: v.sku,
-                barcode: v.barcode,
-                price: v.price,
-                costPrice: v.costPrice,
-              })),
-            }
-          : undefined,
-      },
-      include: {
-        category: true,
-        variants: true,
-        tax: true,
-      },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      const product = await tx.product.create({
+        data: {
+          storeId,
+          name: dto.name,
+          nameLo: dto.nameLo,
+          nameTh: dto.nameTh,
+          nameEn: dto.nameEn,
+          categoryId: dto.categoryId,
+          sku: dto.sku,
+          barcode: dto.barcode,
+          type: dto.type || 'standard',
+          price: dto.price,
+          costPrice: dto.costPrice,
+          taxId: dto.taxId,
+          taxInclusive: dto.taxInclusive ?? false,
+          trackInventory: dto.trackInventory ?? true,
+          soldBy: dto.soldBy || 'each',
+          hasVariants: dto.hasVariants ?? false,
+          variants: dto.variants
+            ? {
+                create: dto.variants.map((v) => ({
+                  name: v.name,
+                  sku: v.sku,
+                  barcode: v.barcode,
+                  price: v.price,
+                  costPrice: v.costPrice,
+                })),
+              }
+            : undefined,
+        },
+        include: {
+          category: true,
+          variants: true,
+          tax: true,
+        },
+      });
 
-    // Create inventory record if tracking
-    if (product.trackInventory) {
-      if (product.hasVariants && product.variants.length > 0) {
-        await this.prisma.inventory.createMany({
-          data: product.variants.map((v) => ({
-            productId: product.id,
-            variantId: v.id,
-            storeId,
-            quantity: 0,
-          })),
-        });
-      } else {
-        await this.prisma.inventory.create({
-          data: {
-            productId: product.id,
-            storeId,
-            quantity: 0,
-          },
-        });
+      // Create inventory record if tracking (inside transaction)
+      if (product.trackInventory) {
+        if (product.hasVariants && product.variants.length > 0) {
+          await tx.inventory.createMany({
+            data: product.variants.map((v) => ({
+              productId: product.id,
+              variantId: v.id,
+              storeId,
+              quantity: 0,
+            })),
+          });
+        } else {
+          await tx.inventory.create({
+            data: {
+              productId: product.id,
+              storeId,
+              quantity: 0,
+            },
+          });
+        }
       }
-    }
 
-    return product;
+      return product;
+    });
   }
 
   async findAll(storeId: string, query: ProductQueryDto) {

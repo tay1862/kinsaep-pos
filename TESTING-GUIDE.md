@@ -2,6 +2,57 @@
 
 ## การทดสอบก่อน Deploy ใช้งานจริง
 
+> **Version**: Phase 4 Complete — ผ่าน 38/38 E2E tests  
+> **Default credentials**: `aphiluck` / `changeme123` (หรือตั้ง `SEED_PASSWORD` ใน `.env`)
+
+---
+
+## 0️⃣ Setup ก่อนเริ่มทดสอบ
+
+### ข้อกำหนดเบื้องต้น
+- Node.js 20+, pnpm 9+
+- PostgreSQL (local หรือ Docker)
+- `.env` ถูกตั้งค่าแล้ว (copy จาก `.env.example`)
+
+### ติดตั้ง Dependencies
+```bash
+# ที่ root ของ project
+pnpm install
+
+# หรือ install แยกสำหรับ server
+cd server && pnpm install
+```
+
+### ตั้งค่า Database
+```bash
+cd server
+
+# Apply migrations
+npx prisma migrate deploy
+
+# Seed ข้อมูลเริ่มต้น (สร้าง user, store, default tax, category)
+npm run seed
+```
+
+> Seed จะสร้าง:
+> - User: `aphiluck` / `changeme123` (role: owner)
+> - Store: `KINSAEP Store` (id: `default-store`)
+> - Default Tax: VAT 10%
+> - Default Category: General
+
+### ตั้งค่า Environment Variables ที่สำคัญ
+```bash
+# server/.env
+DATABASE_URL=postgresql://kinsaep:kinsaep_dev@localhost:5432/kinsaep_dev
+JWT_SECRET=change-this-to-a-random-64-char-string-in-production
+PORT=3007
+NODE_ENV=development
+
+# (Optional) สำหรับ seed password ที่กำหนดเอง
+SEED_USERNAME=aphiluck
+SEED_PASSWORD=your-custom-password
+```
+
 ---
 
 ## 1️⃣ ทดสอบ Backend API
@@ -12,26 +63,31 @@ cd server
 npm run dev
 ```
 
-Backend จะรันที่: http://localhost:3001  
-Swagger Docs: http://localhost:3001/docs
+Backend จะรันที่: http://localhost:3007  
+Swagger Docs: http://localhost:3007/docs
 
 ### ทดสอบ Health Check
 ```bash
-curl http://localhost:3001/v1/health
-# ควรได้: {"status":"ok","timestamp":"..."}
+curl http://localhost:3007/v1/health
+# ควรได้: {"success":true,"data":{"status":"ok","timestamp":"..."}}
 ```
 
 ### ทดสอบ Login
 ```bash
-curl -X POST http://localhost:3001/v1/auth/login \
+curl -X POST http://localhost:3007/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "phone": "aphiluck",
-    "password": "Te1862005"
+    "password": "changeme123"
   }'
 ```
 
-คุณจะได้ `accessToken` กลับมา — เก็บไว้ใช้ทดสอบ endpoint อื่นๆ
+คุณจะได้ `data.accessToken` กลับมา — เก็บไว้ใช้ทดสอบ endpoint อื่นๆ
+
+> **Response shape**: ทุก endpoint ส่งคืนในรูปแบบ:
+> - Success: `{ "success": true, "data": {...} }`
+> - Paginated: `{ "success": true, "data": [...], "meta": { "page", "limit", "total", "totalPages" } }`
+> - Error: `{ "success": false, "statusCode": 4xx, "message": "..." }`
 
 ### รัน E2E Tests (อัตโนมัติ)
 ```bash
@@ -39,19 +95,21 @@ cd server
 npm run test:e2e
 ```
 
-ควรผ่านทั้งหมด 25+ test cases:
+ควรผ่านทั้งหมด **38 test cases**:
 - ✅ Health check
-- ✅ Auth (login, wrong password, unauthorized)
-- ✅ Dashboard (stats, sales, top products, payment methods, hourly)
-- ✅ Products CRUD
-- ✅ Categories
-- ✅ Customers CRUD with detail
-- ✅ Employees CRUD
-- ✅ Taxes CRUD
+- ✅ Auth (login 200, wrong password 401, no token 401, missing fields 400)
+- ✅ Dashboard (stats, sales-summary, top-products, payment-methods, hourly-sales)
+- ✅ Stores (list, settings GET)
+- ✅ Products (paginated list)
+- ✅ Categories (list)
+- ✅ Customers (create, list paginated, detail+orders, update, delete)
+- ✅ Employees (create, list, update, delete)
+- ✅ Taxes (create, list, delete)
 - ✅ Inventory (list, summary, low-stock)
-- ✅ Stores
-- ✅ Shifts
-- ✅ Orders (create, list, receipt, discount calculation)
+- ✅ Shifts (paginated list)
+- ✅ Orders (create+payment, list, receipt, discount, validation error)
+- ✅ Activity Log (list)
+- ✅ Export (products CSV, orders CSV)
 
 ---
 
@@ -70,7 +128,7 @@ Web จะรันที่: http://localhost:3000
 #### 🔐 Authentication
 - [ ] เปิด http://localhost:3000
 - [ ] ควรถูก redirect ไป `/login`
-- [ ] Login ด้วย: `aphiluck` / `Te1862005`
+- [ ] Login ด้วย: `aphiluck` / `changeme123`
 - [ ] ควรเข้าสู่ Dashboard สำเร็จ
 - [ ] ลอง Logout แล้ว login อีกครั้ง
 
@@ -174,6 +232,53 @@ Web จะรันที่: http://localhost:3000
 - [ ] เพิ่ม/แก้ไข/ลบ Tax rate
 - [ ] Toggle Default/Active
 
+#### 🏪 Store Settings (Phase 3.4)
+```bash
+# ทดสอบผ่าน API ด้วย Token
+curl http://localhost:3007/v1/stores/settings \
+  -H "Authorization: Bearer $TOKEN"
+
+# PATCH (อัพเดท)
+curl -X PATCH http://localhost:3007/v1/stores/settings \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"receiptFooter": "ขอบคุณที่ใช้บริการ", "taxDefaultRate": 10}'
+```
+- [ ] GET `/v1/stores/settings` → เห็น `name`, `currency`, `settings`
+- [ ] PATCH `/v1/stores/settings` → อัพเดทสำเร็จ
+
+#### 📤 Export CSV (Phase 3.5)
+```bash
+# Export orders
+curl http://localhost:3007/v1/export/orders \
+  -H "Authorization: Bearer $TOKEN" -o orders.csv
+
+# Export products
+curl http://localhost:3007/v1/export/products \
+  -H "Authorization: Bearer $TOKEN" -o products.csv
+```
+- [ ] `/v1/export/orders` → ได้ไฟล์ CSV พร้อม header และข้อมูล
+- [ ] `/v1/export/products` → ได้ไฟล์ CSV พร้อม header และข้อมูล
+
+#### 📋 Activity Log (Phase 2)
+```bash
+curl http://localhost:3007/v1/activity-logs \
+  -H "Authorization: Bearer $TOKEN"
+```
+- [ ] เห็น log รายการ action ทั้งหมด (login, order.create, shift.open ฯลฯ)
+- [ ] เฉพาะ role `owner` / `manager` เข้าถึงได้
+
+#### 🔑 PIN Verify (Phase 3.2)
+```bash
+# พนักงานสแกน PIN เพื่อ Quick-switch ที่ POS
+curl -X POST http://localhost:3007/v1/auth/pin/verify \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"pin": "1234"}'
+```
+- [ ] PIN ถูกต้อง → ได้ `accessToken` ใหม่ของพนักงานนั้น
+- [ ] PIN ผิด → 401 Unauthorized
+
 #### 🏪 Multi-Store (ถ้ามีหลายสาขา)
 - [ ] เห็น Store switcher ใน Sidebar
 - [ ] คลิกเปลี่ยนสาขา
@@ -192,12 +297,54 @@ npx expo start
 
 กด `i` สำหรับ iOS Simulator หรือ `a` สำหรับ Android Emulator
 
+### iOS (Default) — ทดสอบผ่าน PWA บน Safari
+
+> ใน release line นี้ iOS ใช้ PWA เป็นค่าเริ่มต้น (ไม่บังคับ Xcode)
+
+Checklist ติดตั้ง PWA:
+1. เปิด `http://localhost:3000` (หรือโดเมนจริง) ด้วย Safari บน iPhone/iPad
+2. กด Share → **Add to Home Screen**
+3. เปิดแอพจาก Home Screen
+4. ยืนยันว่าเปิดแบบ standalone (ไม่เห็น Safari URL bar)
+
+Checklist PWA:
+- [ ] เปิด `/manifest.webmanifest` ได้
+- [ ] เปิด `/sw.js` ได้
+- [ ] Login / refresh token / store switch ทำงาน
+- [ ] POS checkout ทำงานตอน online
+- [ ] Offline แล้ว checkout ถูก block พร้อมข้อความ
+- [ ] Receipt print และ share/save PDF ทำงาน
+
+### iOS แจกจ่ายให้ลูกค้าทดสอบ (แทน APK)
+
+> iOS ไม่มีไฟล์ที่ติดตั้งตรงได้ง่ายแบบ `.apk` โดยไม่ผ่านการ sign/provision
+> หมวดนี้ใช้เมื่อกลับไปทำ iOS native (TestFlight/App Store)
+
+ตัวเลือกที่ใช้จริง:
+- **TestFlight (แนะนำ)**: build `.ipa` แล้วส่งให้ tester ผ่าน Apple ID
+- **Ad Hoc**: ส่ง `.ipa` ตรง แต่ต้องลง UDID เครื่องล่วงหน้า (เหมาะทีมเล็ก)
+- **Development build (Simulator)**: สำหรับ dev เท่านั้น ใช้กับ iOS Simulator
+
+คำสั่ง EAS ที่พร้อมใช้ในโปรเจกต์นี้:
+```bash
+cd apps/mobile
+
+# iOS internal build (อุปกรณ์จริง/TestFlight flow)
+eas build --platform ios --profile preview
+
+# iOS simulator build
+eas build --platform ios --profile preview-simulator
+
+# Production build สำหรับส่ง App Store/TestFlight
+eas build --platform ios --profile production
+```
+
 ### Checklist การทดสอบ
 
 #### 🔐 Login
 - [ ] เปิดแอพ
 - [ ] เห็นหน้า Login
-- [ ] Login ด้วย: `aphiluck` / `Te1862005`
+- [ ] Login ด้วย: `aphiluck` / `changeme123`
 - [ ] เข้าสู่แอพสำเร็จ
 
 #### 🏠 Home Tab
@@ -283,7 +430,7 @@ npx expo start
 sudo apt-get install apache2-utils
 
 # ทดสอบ 1000 requests, 10 concurrent
-ab -n 1000 -c 10 http://localhost:3001/v1/health
+ab -n 1000 -c 10 http://localhost:3007/v1/health
 
 # ควรได้ >100 req/sec
 ```
@@ -423,3 +570,23 @@ npx prisma studio
 คุณพร้อม Deploy แล้ว! 🚀
 
 ดูคู่มือ Deploy ที่: [DEPLOYMENT.md](DEPLOYMENT.md)
+
+---
+
+## 🧰 Core Smoke Script (แนะนำก่อน Deploy)
+
+```bash
+# Read-only smoke checks
+scripts/smoke-core.sh
+
+# รวม create order ขั้นต่ำ (write smoke)
+SMOKE_WRITE=1 scripts/smoke-core.sh
+```
+
+ถ้าต้องการใช้ user อื่น:
+
+```bash
+SMOKE_PHONE=your-user SMOKE_PASSWORD=your-pass scripts/smoke-core.sh
+```
+
+UAT แบบติ๊กทีละข้อ: [docs/UAT-CHECKLIST-CORE-100.md](docs/UAT-CHECKLIST-CORE-100.md)

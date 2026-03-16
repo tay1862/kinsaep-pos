@@ -1,3 +1,4 @@
+import { Play, Square, Clock, X } from 'lucide-react-native';
 import { useState, useEffect, useCallback } from 'react';
 import {
   View,
@@ -9,9 +10,8 @@ import {
   ActivityIndicator,
   Modal,
 } from 'react-native';
-import { Play, Square, Clock, Eye, X } from 'lucide-react-native';
 
-import { api } from '../../src/lib/api';
+import { api, unwrapData } from '../../src/lib/api';
 
 interface Shift {
   id: string;
@@ -25,6 +25,8 @@ interface Shift {
   employee?: { id: string; fullName: string };
   orders?: Array<{ id: string; orderNumber: string; total: number; status: string }>;
   _count?: { orders: number };
+  completedSalesTotal?: number;
+  completedOrders?: number;
 }
 
 export default function ShiftsScreen() {
@@ -49,10 +51,10 @@ export default function ShiftsScreen() {
     try {
       const [shiftsRes, activeRes] = await Promise.all([
         api.get('/shifts', { params: { limit: 20 } }),
-        api.get('/shifts/active').catch(() => ({ data: null })),
+        api.get('/shifts/active').catch(() => null),
       ]);
-      setShifts(shiftsRes.data.data || []);
-      setActiveShift(activeRes.data || null);
+      setShifts(unwrapData<Shift[]>(shiftsRes));
+      setActiveShift(activeRes ? unwrapData<Shift | null>(activeRes) : null);
     } catch {
       /* ignore */
     } finally {
@@ -111,7 +113,7 @@ export default function ShiftsScreen() {
   const viewDetail = async (id: string) => {
     try {
       const res = await api.get(`/shifts/${id}`);
-      setSelectedShift(res.data);
+      setSelectedShift(unwrapData<Shift>(res));
     } catch {
       Alert.alert('ຜິດພາດ', 'ບໍ່ສາມາດໂຫຼດຂໍ້ມູນໄດ້');
     }
@@ -142,6 +144,9 @@ export default function ShiftsScreen() {
               {new Date(activeShift.openedAt).toLocaleTimeString('lo-LA')}
             </Text>
           </View>
+          <Text className="text-xs text-gray-600 mt-0.5">
+            ຍອດຂາຍໃນກະ: {fmt(activeShift.completedSalesTotal || 0)} ({activeShift.completedOrders || 0} completed)
+          </Text>
           <TouchableOpacity
             onPress={() => setShowClose(true)}
             className="bg-red-500 rounded-lg py-2.5 mt-2 items-center flex-row justify-center gap-2"
@@ -203,7 +208,7 @@ export default function ShiftsScreen() {
                   {new Date(s.openedAt).toLocaleString('lo-LA')}
                 </Text>
                 <Text className="text-xs text-gray-500">
-                  {s._count?.orders ?? 0} ອໍເດີ
+                  {s.completedOrders ?? s._count?.orders ?? 0} ອໍເດີ
                 </Text>
               </View>
               <View className="flex-row justify-between mt-1">
@@ -216,6 +221,9 @@ export default function ShiftsScreen() {
                   </Text>
                 )}
               </View>
+              <Text className="text-xs text-gray-500 mt-1">
+                ຍອດຂາຍ: {fmt(s.completedSalesTotal || 0)}
+              </Text>
               {s.difference != null && (
                 <Text
                   className={`text-xs font-medium mt-1 ${
@@ -338,6 +346,10 @@ export default function ShiftsScreen() {
                       <Text className="font-medium text-sm">{fmt(selectedShift.expectedAmount)}</Text>
                     </View>
                   )}
+                  <View className="flex-row justify-between">
+                    <Text className="text-gray-500 text-sm">ຍອດຂາຍໃນກະ</Text>
+                    <Text className="font-medium text-sm">{fmt(selectedShift.completedSalesTotal || 0)}</Text>
+                  </View>
                   {selectedShift.difference != null && (
                     <View className="flex-row justify-between">
                       <Text className="text-gray-500 text-sm">ຜິດພາດ</Text>

@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, Tag } from 'lucide-react';
 
-import { api } from '@/lib/api';
+import { api, unwrapData } from '@/lib/api';
 
 interface Category {
   id: string;
@@ -26,7 +26,7 @@ export default function CategoriesPage() {
   const fetchCategories = useCallback(async () => {
     try {
       const res = await api.get('/categories');
-      setCategories(res.data.data || []);
+      setCategories(unwrapData<Category[]>(res));
     } catch {
       toast.error('ບໍ່ສາມາດໂຫຼດໝວດໝູ່ໄດ້');
     } finally {

@@ -1,10 +1,10 @@
 'use client';
 
+import { Clock, Play, Square, Eye, X } from 'lucide-react';
 import { useEffect, useState, useCallback } from 'react';
 import { toast } from 'sonner';
-import { Clock, Play, Square, Eye, X } from 'lucide-react';
 
-import { api } from '@/lib/api';
+import { api, unwrapData } from '@/lib/api';
 import { formatLAK } from '@/lib/utils';
 
 interface Shift {
@@ -16,6 +16,8 @@ interface Shift {
   note: string | null;
   openedAt: string;
   closedAt: string | null;
+  completedOrders?: number;
+  completedSalesTotal?: number;
   employee?: { id: string; fullName: string };
   _count?: { orders: number };
   orders?: Array<{ id: string; orderNumber: string; total: number; status: string; createdAt: string }>;
@@ -43,10 +45,10 @@ export default function ShiftsPage() {
     try {
       const [shiftsRes, activeRes] = await Promise.all([
         api.get('/shifts', { params: { limit: 30 } }),
-        api.get('/shifts/active').catch(() => ({ data: null })),
+        api.get('/shifts/active').catch(() => null),
       ]);
-      setShifts(shiftsRes.data.data || []);
-      setActiveShift(activeRes.data || null);
+      setShifts(unwrapData<Shift[]>(shiftsRes));
+      setActiveShift(activeRes ? unwrapData<Shift | null>(activeRes) : null);
     } catch {
       toast.error('ບໍ່ສາມາດໂຫຼດຂໍ້ມູນກະໄດ້');
     } finally {
@@ -109,7 +111,7 @@ export default function ShiftsPage() {
   const viewShiftDetail = async (id: string) => {
     try {
       const res = await api.get(`/shifts/${id}`);
-      setSelectedShift(res.data);
+      setSelectedShift(unwrapData<Shift>(res));
     } catch {
       toast.error('ບໍ່ສາມາດໂຫຼດລາຍລະອຽດກະໄດ້');
     }
@@ -148,7 +150,7 @@ export default function ShiftsPage() {
             <div className="h-2.5 w-2.5 animate-pulse rounded-full bg-green-500" />
             <span className="text-sm font-semibold">ກະເປີດຢູ່</span>
           </div>
-          <div className="mt-2 grid grid-cols-3 gap-4 text-sm">
+          <div className="mt-2 grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
             <div>
               <p className="text-muted-foreground">ພະນັກງານ</p>
               <p className="font-medium">{activeShift.employee?.fullName}</p>
@@ -160,6 +162,10 @@ export default function ShiftsPage() {
             <div>
               <p className="text-muted-foreground">ເວລາເປີດ</p>
               <p className="font-medium">{new Date(activeShift.openedAt).toLocaleString('lo-LA')}</p>
+            </div>
+            <div>
+              <p className="text-muted-foreground">ຍອດຂາຍໃນກະ</p>
+              <p className="font-medium text-green-600">{formatLAK(activeShift.completedSalesTotal || 0)}</p>
             </div>
           </div>
         </div>
@@ -176,8 +182,8 @@ export default function ShiftsPage() {
           <p>ຍັງບໍ່ມີປະຫວັດກະ</p>
         </div>
       ) : (
-        <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
-          <table className="w-full text-sm">
+        <div className="rounded-xl border bg-card shadow-sm overflow-x-auto">
+          <table className="min-w-[720px] w-full text-sm">
             <thead className="border-b bg-muted/50">
               <tr>
                 <th className="px-4 py-3 text-left font-medium">ພະນັກງານ</th>
@@ -187,6 +193,7 @@ export default function ShiftsPage() {
                 <th className="px-4 py-3 text-right font-medium">ເງິນປິດ</th>
                 <th className="px-4 py-3 text-right font-medium">ຜິດພາດ</th>
                 <th className="px-4 py-3 text-center font-medium">ອໍເດີ</th>
+                <th className="px-4 py-3 text-right font-medium">ຍອດຂາຍ</th>
                 <th className="px-4 py-3 text-center font-medium">ສະຖານະ</th>
                 <th className="px-4 py-3 text-right font-medium"></th>
               </tr>
@@ -210,7 +217,10 @@ export default function ShiftsPage() {
                   }`}>
                     {s.difference != null ? formatLAK(s.difference) : '—'}
                   </td>
-                  <td className="px-4 py-3 text-center">{s._count?.orders ?? 0}</td>
+                  <td className="px-4 py-3 text-center">{s.completedOrders ?? s._count?.orders ?? 0}</td>
+                  <td className="px-4 py-3 text-right font-medium text-green-600">
+                    {formatLAK(s.completedSalesTotal || 0)}
+                  </td>
                   <td className="px-4 py-3 text-center">
                     <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                       s.closedAt
@@ -358,6 +368,14 @@ export default function ShiftsPage() {
                 <p className="font-medium">
                   {selectedShift.closingAmount != null ? formatLAK(selectedShift.closingAmount) : '—'}
                 </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">ຈຳນວນອໍເດີສຳເລັດ</p>
+                <p className="font-medium">{selectedShift.completedOrders ?? 0}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">ຍອດຂາຍໃນກະ</p>
+                <p className="font-medium text-green-600">{formatLAK(selectedShift.completedSalesTotal || 0)}</p>
               </div>
               {selectedShift.expectedAmount != null && (
                 <div>

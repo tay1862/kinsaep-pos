@@ -12,7 +12,7 @@
 ```
 Production:  https://api.kinsaep.com/v1
 Staging:     https://staging-api.kinsaep.com/v1
-Local:       http://localhost:3001/v1
+Local:       http://localhost:3007/v1
 ```
 
 ### 1.2 HTTP Methods

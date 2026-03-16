@@ -1,17 +1,41 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { IsString, IsOptional, IsNumber, IsBoolean, Min, Max, MinLength } from 'class-validator';
 
 import { PrismaService } from '../../prisma/prisma.service';
 
-export interface CreateTaxDto {
+export class CreateTaxDto {
+  @IsString()
+  @MinLength(1)
   name: string;
+
+  @IsNumber()
+  @Min(0)
+  @Max(100)
   rate: number;
+
+  @IsOptional()
+  @IsBoolean()
   isDefault?: boolean;
 }
 
-export interface UpdateTaxDto {
+export class UpdateTaxDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
   name?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
   rate?: number;
+
+  @IsOptional()
+  @IsBoolean()
   isDefault?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
   isActive?: boolean;
 }
 

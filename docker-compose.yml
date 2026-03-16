@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # ═══════════════════════════════════
   # PostgreSQL Database
@@ -10,7 +8,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: ${DB_USER:-kinsaep}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-kinsaep_prod_secret}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
       POSTGRES_DB: ${DB_NAME:-kinsaep_prod}
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -34,14 +32,14 @@ services:
     ports:
       - '3007:3007'
     environment:
-      DATABASE_URL: postgresql://${DB_USER:-kinsaep}:${DB_PASSWORD:-kinsaep_prod_secret}@postgres:5432/${DB_NAME:-kinsaep_prod}
-      JWT_SECRET: ${JWT_SECRET:-change-me-to-random-64-char-string}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-me-to-another-random-64-char}
+      DATABASE_URL: postgresql://${DB_USER:-kinsaep}:${DB_PASSWORD:?DB_PASSWORD is required}@postgres:5432/${DB_NAME:-kinsaep_prod}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET is required}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
       JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
       PORT: 3007
       NODE_ENV: production
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      CORS_ORIGINS: ${CORS_ORIGINS:?CORS_ORIGINS is required}
     depends_on:
       postgres:
         condition: service_healthy
@@ -53,16 +51,16 @@ services:
   # ═══════════════════════════════════
   web:
     build:
-      context: ./apps/web
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: apps/web/Dockerfile
       args:
-        - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:3007/v1}
+        - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:?NEXT_PUBLIC_API_URL is required}
     container_name: kinsaep-web
     restart: always
     ports:
       - '3000:3000'
     environment:
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3007/v1}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?NEXT_PUBLIC_API_URL is required}
     depends_on:
       - api
     networks:

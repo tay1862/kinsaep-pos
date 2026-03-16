@@ -1,0 +1,2 @@
+# Daily backup at 03:00 (server local time)
+0 3 * * * cd /path/to/KINSAEP_POS && DATABASE_URL=postgresql://user:pass@localhost:5432/kinsaep_prod BACKUP_DIR=/var/backups/kinsaep RETENTION_DAYS=30 ./scripts/backup-db.sh >> /var/log/kinsaep-backup.log 2>&1

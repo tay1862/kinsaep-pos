@@ -62,8 +62,8 @@
 
 ```bash
 # Clone repository
-git clone https://github.com/your-org/kinsaep-pos.git
-cd kinsaep-pos
+git clone https://github.com/tay1862/kinsaeo-pos.git
+cd kinsaeo-pos
 
 # Install all dependencies (monorepo — pnpm handles workspaces)
 pnpm install
@@ -72,11 +72,8 @@ pnpm install
 ### 2.2 Environment Variables
 
 ```bash
-# Copy example env files
+# Copy root example env file
 cp .env.example .env
-cp apps/mobile/.env.example apps/mobile/.env
-cp apps/web/.env.example apps/web/.env
-cp server/.env.example server/.env
 ```
 
 **Root `.env` (shared):**
@@ -116,19 +113,19 @@ MEILISEARCH_API_KEY=masterKey
 
 **`server/.env`:**
 ```env
-PORT=3001
+PORT=3007
 NODE_ENV=development
 DATABASE_URL=postgresql://kinsaep:kinsaep_dev@localhost:5432/kinsaep_dev
 ```
 
 **`apps/mobile/.env`:**
 ```env
-EXPO_PUBLIC_API_URL=http://localhost:3001/v1
+EXPO_PUBLIC_API_URL=http://localhost:3007/v1
 ```
 
 **`apps/web/.env`:**
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:3001/v1
+NEXT_PUBLIC_API_URL=http://localhost:3007/v1
 ```
 
 ### 2.3 Start Docker Services
@@ -201,7 +198,7 @@ pnpm db:studio
 pnpm dev
 
 # Or start individually:
-pnpm dev:api      # NestJS API → http://localhost:3001
+pnpm dev:api      # NestJS API → http://localhost:3007
 pnpm dev:web      # Next.js Dashboard → http://localhost:3000
 pnpm dev:mobile   # Expo Dev Server → Expo Go or Simulator
 pnpm dev:kds      # Kitchen Display → http://localhost:3002
@@ -972,7 +969,7 @@ touch apps/mobile/app/(main)/(more)/settings/notifications.tsx
 | Docker container won't start | `docker-compose down -v` then `docker-compose up -d` |
 | Prisma migration error | `pnpm db:reset` (⚠️ drops all data) |
 | Expo build fails | `npx expo prebuild --clean` |
-| Port already in use | `lsof -i :3001` then `kill -9 <PID>` |
+| Port already in use | `lsof -i :3007` then `kill -9 <PID>` |
 | Mobile app can't connect API | Check `EXPO_PUBLIC_API_URL`, use device IP not localhost |
 | TypeScript errors after pull | `pnpm db:generate` then `pnpm build` |
 
@@ -980,7 +977,7 @@ touch apps/mobile/app/(main)/(more)/settings/notifications.tsx
 
 ```bash
 # Check which port is in use
-lsof -i :3001
+lsof -i :3007
 
 # Check Docker containers
 docker-compose ps

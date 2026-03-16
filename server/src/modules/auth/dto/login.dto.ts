@@ -1,13 +1,12 @@
-import { IsString, IsOptional, IsEmail, MinLength, Matches } from 'class-validator';
+import { IsString, IsEmail, MinLength, ValidateIf } from 'class-validator';
 
 export class LoginDto {
-  @IsOptional()
-  @IsString()
-  @Matches(/^\+?[1-9]\d{7,14}$/, { message: 'Invalid phone number format' })
+  @ValidateIf((o) => !o.email)
+  @IsString({ message: 'phone or email is required' })
   phone?: string;
 
-  @IsOptional()
-  @IsEmail()
+  @ValidateIf((o) => !o.phone)
+  @IsEmail({}, { message: 'Must be a valid email' })
   email?: string;
 
   @IsString()
@@ -24,6 +23,25 @@ export class ChangePasswordDto {
   @IsString()
   @MinLength(8)
   currentPassword: string;
+
+  @IsString()
+  @MinLength(8)
+  newPassword: string;
+}
+
+export class ForgotPasswordDto {
+  @ValidateIf((o) => !o.email)
+  @IsString({ message: 'phone or email is required' })
+  phone?: string;
+
+  @ValidateIf((o) => !o.phone)
+  @IsEmail({}, { message: 'Must be a valid email' })
+  email?: string;
+}
+
+export class ResetPasswordDto {
+  @IsString()
+  token: string;
 
   @IsString()
   @MinLength(8)

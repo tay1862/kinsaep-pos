@@ -63,3 +63,5 @@ apps/mobile/android/
 *.log
 tmp/
 temp/
+.playwright-cli/
+Kinsaep_pos.png

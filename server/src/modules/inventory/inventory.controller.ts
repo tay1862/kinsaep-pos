@@ -10,9 +10,10 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 
-import { InventoryService, AdjustInventoryDto, UpdateThresholdDto } from './inventory.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+
+import { InventoryService, AdjustInventoryDto, UpdateThresholdDto, SetQuantityDto } from './inventory.service';
 
 @ApiTags('Inventory')
 @ApiBearerAuth()
@@ -48,9 +49,9 @@ export class InventoryController {
   setQuantity(
     @CurrentUser('storeId') storeId: string,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body('quantity') quantity: number,
+    @Body() dto: SetQuantityDto,
   ) {
-    return this.inventoryService.setQuantity(storeId, id, quantity);
+    return this.inventoryService.setQuantity(storeId, id, dto.quantity);
   }
 
   @Patch(':id/threshold')

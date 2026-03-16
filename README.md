@@ -51,10 +51,11 @@
 
 ## 🛠️ Tech Stack
 
-### Mobile App (iOS + Android)
+### Mobile Experience
 | Technology | Purpose |
 |-----------|---------|
-| React Native + Expo (SDK 52+) | Cross-platform framework |
+| React Native + Expo (Android) | Native APK distribution |
+| Next.js PWA (iOS default) | iPhone/iPad standalone install via Safari |
 | Expo Router | File-based navigation |
 | Zustand | State management |
 | TanStack Query | Server state & caching |
@@ -107,12 +108,12 @@
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/tay1862/kinsaep-pos.git
-cd kinsaep-pos
+git clone https://github.com/tay1862/kinsaeo-pos.git
+cd kinsaeo-pos
 
 # 2. Setup environment
-cp .env.docker .env
-# Edit .env — change JWT_SECRET and DB_PASSWORD!
+cp .env.production.example .env
+# Edit .env — set real DB_PASSWORD, JWT secrets, and public URLs
 
 # 3. Start everything
 docker compose up -d --build
@@ -124,7 +125,7 @@ docker compose exec api npx prisma db seed
 **Done!** 🎉
 - **API**: http://localhost:3007/v1
 - **Web**: http://localhost:3000
-- **Login**: `aphiluck` / `Te1862005`
+- **Login**: `SEED_USERNAME` / `SEED_PASSWORD`
 
 ---
 
@@ -200,7 +201,7 @@ All core features are complete and tested. Ready for deployment!
 
 ### 🎯 Completed Features
 
-**Backend (NestJS) — Port 3001**
+**Backend (NestJS) — Port 3007**
 - ✅ Auth: Register, Login, JWT refresh, Change password, Role guards
 - ✅ Products: CRUD with variants, modifiers, inventory tracking
 - ✅ Categories: Hierarchical management
@@ -232,7 +233,7 @@ All core features are complete and tested. Ready for deployment!
 - ✅ Dark mode support
 - ✅ Responsive design
 
-**Mobile App (Expo) — iOS & Android**
+**Mobile App (Expo) — Android**
 - ✅ Login with SecureStore token persistence
 - ✅ Tab navigation (Home, POS, Orders, Shifts, Settings)
 - ✅ POS screen with product grid, cart, checkout
@@ -241,6 +242,12 @@ All core features are complete and tested. Ready for deployment!
 - ✅ Shift management (open/close, history, detail)
 - ✅ Settings with logout
 - ✅ NativeWind styling (Tailwind for React Native)
+
+**iOS via Web PWA (Default)**
+- ✅ Install via Safari Add to Home Screen
+- ✅ Standalone mode (manifest + service worker + offline fallback)
+- ✅ POS/Orders/Shifts flow in iPhone/iPad browser app shell
+- ✅ Receipt print + share/save PDF fallback
 
 ### 📦 Database
 - PostgreSQL with Prisma ORM

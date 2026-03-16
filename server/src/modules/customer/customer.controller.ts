@@ -1,10 +1,11 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, ParseUUIDPipe } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 import { CustomerService } from './customer.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { CurrentUser } from '../../common/decorators/current-user.decorator';
 
 @ApiTags('Customers')
 @ApiBearerAuth()
@@ -24,15 +25,15 @@ export class CustomerController {
   @Get()
   findAll(
     @CurrentUser('tenantId') tenantId: string,
-    @Query('search') search?: string,
+    @Query() query: { search?: string; page?: number; limit?: number },
   ) {
-    return this.customerService.findAll(tenantId, search);
+    return this.customerService.findAll(tenantId, query);
   }
 
   @Get(':id')
   findOne(
     @CurrentUser('tenantId') tenantId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.customerService.findOne(tenantId, id);
   }
@@ -40,7 +41,7 @@ export class CustomerController {
   @Patch(':id')
   update(
     @CurrentUser('tenantId') tenantId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: Partial<CreateCustomerDto>,
   ) {
     return this.customerService.update(tenantId, id, dto);
@@ -49,7 +50,7 @@ export class CustomerController {
   @Delete(':id')
   remove(
     @CurrentUser('tenantId') tenantId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.customerService.remove(tenantId, id);
   }

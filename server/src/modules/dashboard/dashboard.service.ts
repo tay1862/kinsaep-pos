@@ -22,7 +22,7 @@ export class DashboardService {
         where: { storeId, createdAt: { gte: today } },
       }),
       this.prisma.order.aggregate({
-        where: { storeId, createdAt: { gte: today }, status: 'COMPLETED' },
+        where: { storeId, createdAt: { gte: today }, status: 'completed' },
         _sum: { total: true },
       }),
       this.prisma.product.count({

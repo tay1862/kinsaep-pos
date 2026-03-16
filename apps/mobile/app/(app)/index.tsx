@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
 
 import { useAuthStore } from '../../src/stores/auth.store';
-import { api } from '../../src/lib/api';
+import { api, unwrapData } from '../../src/lib/api';
 
 interface DashboardStats {
   todayOrders: number;
@@ -28,7 +28,7 @@ export default function HomeScreen() {
   const fetchStats = useCallback(async () => {
     try {
       const res = await api.get('/dashboard/stats');
-      setStats(res.data.data || res.data);
+      setStats(unwrapData<DashboardStats>(res));
     } catch {
       setStats(null);
     } finally {

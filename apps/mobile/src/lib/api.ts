@@ -1,18 +1,48 @@
+import type { AxiosResponse } from 'axios';
 import axios from 'axios';
-import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
+import * as SecureStore from 'expo-secure-store';
 
 function getApiBase(): string {
-  // In Expo Go, get the dev machine IP from the debugger host
+  const envBase = process.env.EXPO_PUBLIC_API_URL;
+  if (envBase) {
+    return envBase;
+  }
+
+  // In Expo Go, use the local dev machine host if available.
   const debuggerHost = Constants.expoConfig?.hostUri;
   if (debuggerHost) {
     const ip = debuggerHost.split(':')[0];
-    return `http://${ip}:3001/v1`;
+    return `http://${ip}:3007/v1`;
   }
-  return 'http://localhost:3001/v1';
+
+  return 'http://localhost:3007/v1';
 }
 
 const API_BASE = getApiBase();
+
+export interface ApiEnvelope<T> {
+  success: boolean;
+  data: T;
+  meta?: Record<string, unknown>;
+  error?: {
+    code?: string;
+    message?: string;
+    details?: Array<{ field?: string; message: string }>;
+  };
+}
+
+export function unwrapData<T>(response: AxiosResponse<ApiEnvelope<T> | T>): T {
+  const body = response.data as ApiEnvelope<T>;
+  if (body && typeof body === 'object' && 'success' in body && 'data' in body) {
+    return body.data;
+  }
+  return response.data as T;
+}
+
+export function unwrapEnvelope<T>(response: AxiosResponse<ApiEnvelope<T>>): ApiEnvelope<T> {
+  return response.data;
+}
 
 export const api = axios.create({
   baseURL: API_BASE,
@@ -41,9 +71,13 @@ api.interceptors.response.use(
           const { data } = await axios.post(`${API_BASE}/auth/refresh`, {
             refreshToken,
           });
-          await SecureStore.setItemAsync('accessToken', data.data.accessToken);
-          await SecureStore.setItemAsync('refreshToken', data.data.refreshToken);
-          originalRequest.headers.Authorization = `Bearer ${data.data.accessToken}`;
+          const payload = data?.data ?? data;
+          await SecureStore.setItemAsync('accessToken', payload.accessToken);
+          await SecureStore.setItemAsync('refreshToken', payload.refreshToken);
+          if (payload.storeId) {
+            await SecureStore.setItemAsync('selectedStoreId', payload.storeId);
+          }
+          originalRequest.headers.Authorization = `Bearer ${payload.accessToken}`;
           return api(originalRequest);
         } catch {
           await SecureStore.deleteItemAsync('accessToken');

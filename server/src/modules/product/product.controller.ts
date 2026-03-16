@@ -12,10 +12,12 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 
-import { ProductService } from './product.service';
-import { CreateProductDto, UpdateProductDto, ProductQueryDto } from './dto/product.dto';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { PlanLimit, PlanLimitGuard } from '../../common/guards/plan-limit.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+
+import { CreateProductDto, UpdateProductDto, ProductQueryDto } from './dto/product.dto';
+import { ProductService } from './product.service';
 
 @ApiTags('Products')
 @ApiBearerAuth()
@@ -25,6 +27,8 @@ export class ProductController {
   constructor(private readonly productService: ProductService) {}
 
   @Post()
+  @UseGuards(PlanLimitGuard)
+  @PlanLimit({ entity: 'product' })
   create(
     @CurrentUser('storeId') storeId: string,
     @Body() dto: CreateProductDto,

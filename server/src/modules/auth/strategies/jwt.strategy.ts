@@ -1,7 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
-import { ConfigService } from '@nestjs/config';
 
 import { PrismaService } from '../../../prisma/prisma.service';
 
@@ -18,10 +18,31 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: { sub: string; tenantId: string; role: string }) {
-    // Resolve employee record to get storeId and permissions
+  async validate(payload: { sub: string; tenantId: string; storeId?: string | null; role: string }) {
+    // Superadmin bypasses employee lookup — operates across all tenants
+    if (payload.role === 'superadmin') {
+      return {
+        userId: payload.sub,
+        employeeId: null,
+        tenantId: null,
+        storeId: null,
+        role: 'superadmin',
+        permissions: ['*'],
+      };
+    }
+
+    if (!payload.storeId) {
+      throw new UnauthorizedException('Store context is missing in token');
+    }
+
+    // Resolve employee record for the exact store in token payload
     const employee = await this.prisma.employee.findFirst({
-      where: { userId: payload.sub, tenantId: payload.tenantId, isActive: true },
+      where: {
+        userId: payload.sub,
+        tenantId: payload.tenantId,
+        storeId: payload.storeId,
+        isActive: true,
+      },
       select: { id: true, storeId: true, role: true, permissions: true },
     });
 
